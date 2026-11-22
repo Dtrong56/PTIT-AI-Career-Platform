@@ -3,6 +3,8 @@ package com.ptit.core_platform_service.config;
 import org.springframework.amqp.core.*;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
+import org.springframework.amqp.support.converter.MessageConverter;
 
 @Configuration
 public class RabbitMQConfig {
@@ -224,5 +226,10 @@ public class RabbitMQConfig {
                 .bind(dashboardAnalysisResultQueue)
                 .to(careerExchange)
                 .with(CV_ANALYSIS_RESULT);
+    }
+
+    @Bean
+    public MessageConverter jsonMessageConverter() {
+        return new JacksonJsonMessageConverter();
     }
 }
