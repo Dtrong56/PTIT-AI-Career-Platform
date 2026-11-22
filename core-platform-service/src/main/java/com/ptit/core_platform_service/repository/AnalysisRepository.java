@@ -10,18 +10,18 @@ import java.util.UUID;
 
 public interface AnalysisRepository extends JpaRepository<Analysis, UUID> {
 
-    List<Analysis> findByCvId(UUID cvId);
+        List<Analysis> findByCvId(UUID cvId);
 
-    List<Analysis> findByJdId(UUID jdId);
+        List<Analysis> findByJdId(UUID jdId);
 
-    @Query("""
-            SELECT a
-            FROM Analysis a
-            JOIN a.cv cv
-            JOIN cv.student student
-            WHERE student.studentId = :studentId
-            ORDER BY a.createdAt DESC
-            """)
-    List<Analysis> findByStudentId(
-            @Param("studentId") UUID studentId);
+        @Query("""
+                        SELECT a
+                        FROM Analysis a
+                        JOIN a.cv cv
+                        JOIN cv.student student
+                        WHERE student.studentId = :studentId
+                        ORDER BY a.createdAt DESC
+                        """)
+        List<Analysis> findByStudentId(
+                        @Param("studentId") String studentId);
 }

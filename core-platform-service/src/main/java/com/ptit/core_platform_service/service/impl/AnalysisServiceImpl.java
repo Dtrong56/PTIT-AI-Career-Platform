@@ -50,8 +50,7 @@ public class AnalysisServiceImpl implements AnalysisService {
          */
         @Override
         @Transactional
-        public AnalysisResponse createAnalysis(
-                        CreateAnalysisRequest request) {
+        public AnalysisResponse createAnalysis(String studentId, CreateAnalysisRequest request) {
 
                 // ==========================================
                 // 1. Tìm CV
@@ -130,8 +129,7 @@ public class AnalysisServiceImpl implements AnalysisService {
          */
         @Override
         @Transactional(readOnly = true)
-        public List<AnalysisResponse> getAnalyses(
-                        UUID studentId) {
+        public List<AnalysisResponse> getAnalyses(String studentId) {
 
                 if (studentId == null) {
                         throw new IllegalArgumentException(
@@ -363,7 +361,7 @@ public class AnalysisServiceImpl implements AnalysisService {
                                 // CV -> Student -> studentId
                                 analysis.getCv()
                                                 .getStudent()
-                                                .getStudentID(),
+                                                .getStudentId(),
 
                                 analysis.getCv().getCvId(),
 

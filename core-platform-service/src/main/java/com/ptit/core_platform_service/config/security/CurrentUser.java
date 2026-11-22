@@ -27,6 +27,10 @@ public class CurrentUser {
         return getJwt().getSubject();
     }
 
+    public static String getStudentId() {
+        return getJwt().getClaimAsString("studentId");
+    }
+
     public static String getRole() {
         return getJwt().getClaimAsString("role");
     }

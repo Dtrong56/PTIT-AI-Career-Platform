@@ -44,7 +44,7 @@ public class DashboardService {
         // ============================================================
 
         @Transactional(readOnly = true)
-        public StudentDashboardResponse getStudentDashboard(UUID studentId) {
+        public StudentDashboardResponse getStudentDashboard(String studentId) {
 
                 StudentDashboardStats stats = studentDashboardStatsRepository
                                 .findById(studentId)

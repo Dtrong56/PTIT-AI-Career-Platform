@@ -1,10 +1,9 @@
 package com.ptit.dashboard_service.controller;
 
+import com.ptit.dashboard_service.config.security.CurrentUser;
 import com.ptit.dashboard_service.dto.FacultyDashboardResponse;
 import com.ptit.dashboard_service.dto.StudentDashboardResponse;
 import com.ptit.dashboard_service.service.DashboardService;
-
-import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -19,22 +18,17 @@ public class DashboardController {
         this.dashboardService = dashboardService;
     }
 
-    // ============================================================
     // STUDENT DASHBOARD
-    // ============================================================
-
     @GetMapping("/student")
-    public ResponseEntity<StudentDashboardResponse> getStudentDashboard(
-            @RequestHeader("X-User-Id") UUID studentId) {
+    public ResponseEntity<StudentDashboardResponse> getStudentDashboard() {
+
+        String studentId = CurrentUser.getStudentId();
 
         return ResponseEntity.ok(
                 dashboardService.getStudentDashboard(studentId));
     }
 
-    // ============================================================
     // FACULTY DASHBOARD
-    // ============================================================
-
     @GetMapping("/faculty")
     public ResponseEntity<FacultyDashboardResponse> getFacultyDashboard() {
 

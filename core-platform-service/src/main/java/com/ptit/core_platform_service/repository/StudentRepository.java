@@ -7,8 +7,6 @@ import java.util.UUID;
 import java.util.List;
 import java.util.Optional;
 
-public interface StudentRepository extends JpaRepository<Student, UUID> {
-    // Hàm tìm theo userId
-    // List<Student> findByUserId(UUID userId);
-    Optional<Student> findByUserId(UUID userId);
+public interface StudentRepository extends JpaRepository<Student, String> {
+    Optional<Student> findByUserId(String studentId);
 }
