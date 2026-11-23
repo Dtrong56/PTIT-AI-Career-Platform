@@ -4,14 +4,12 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-import java.util.UUID;
-
 @Entity
 @Table(name = "student_dashboard_stats")
 public class StudentDashboardStats {
 
     @Id
-    private UUID studentId;
+    private String studentId;
 
     private Integer totalCV;
 
@@ -23,7 +21,7 @@ public class StudentDashboardStats {
     }
 
     public StudentDashboardStats(
-            UUID studentId,
+            String studentId,
             Integer totalCV,
             Integer totalJD,
             Integer totalAnalysis) {
@@ -33,11 +31,11 @@ public class StudentDashboardStats {
         this.totalAnalysis = totalAnalysis;
     }
 
-    public UUID getStudentId() {
+    public String getStudentId() {
         return studentId;
     }
 
-    public void setStudentId(UUID studentId) {
+    public void setStudentId(String studentId) {
         this.studentId = studentId;
     }
 

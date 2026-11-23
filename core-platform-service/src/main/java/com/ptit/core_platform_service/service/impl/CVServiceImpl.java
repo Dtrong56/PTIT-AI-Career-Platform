@@ -43,7 +43,7 @@ public class CVServiceImpl implements CVService {
         @Override
         @Transactional
         public CVResponse uploadCV(
-                        UUID studentId,
+                        String studentId,
                         MultipartFile file) {
 
                 // 1. Validate file
@@ -70,7 +70,7 @@ public class CVServiceImpl implements CVService {
 
                         CVPreprocessingRequest request = new CVPreprocessingRequest(
                                         savedCV.getCvId(),
-                                        student.getStudentID(),
+                                        student.getStudentId(),
                                         file.getOriginalFilename(),
                                         file.getContentType(),
                                         file.getBytes());
@@ -104,7 +104,7 @@ public class CVServiceImpl implements CVService {
                 // 7. Thông báo Dashboard có CV mới
                 CVAddRequest addRequest = new CVAddRequest(
                                 savedCV.getCvId(),
-                                student.getStudentID());
+                                student.getStudentId());
                 coreMessageProducer.sendCVAddEvent(addRequest);
 
                 // 8. Trả response
@@ -117,7 +117,7 @@ public class CVServiceImpl implements CVService {
         @Override
         @Transactional(readOnly = true)
         public List<CVResponse> getCVs(
-                        UUID studentId) {
+                        String studentId) {
 
                 return cvRepository
                                 .findByStudentId(studentId)
@@ -212,11 +212,11 @@ public class CVServiceImpl implements CVService {
          * @param userId
          * @return
          */
-        private Student getOrCreateStudent(UUID userId) {
+        private Student getOrCreateStudent(String userId) {
                 return studentRepository.findByUserId(userId)
                                 .orElseGet(() -> {
                                         Student student = Student.builder()
-                                                        .studentID(userId)
+                                                        .studentId(userId)
                                                         .build();
 
                                         return studentRepository.save(student);
@@ -247,7 +247,7 @@ public class CVServiceImpl implements CVService {
 
                 return new CVResponse(
                                 cv.getCvId(),
-                                cv.getStudent().getStudentID(),
+                                cv.getStudent().getStudentId(),
                                 cv.getStatus(),
                                 cv.getCreatedAt(),
                                 cv.getUpdatedAt());

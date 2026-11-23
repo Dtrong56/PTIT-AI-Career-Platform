@@ -6,10 +6,9 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 public record CVResponse(
-        UUID cvId,
-        UUID studentId,
-        ProcessingStatus status,
-        LocalDateTime createdAt,
-        LocalDateTime updatedAt
-) {
+                UUID cvId,
+                String studentId,
+                ProcessingStatus status,
+                LocalDateTime createdAt,
+                LocalDateTime updatedAt) {
 }

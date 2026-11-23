@@ -3,6 +3,6 @@ package com.ptit.dashboard_service.messaging.dto;
 import java.util.UUID;
 
 public record JDAddRequest(
-        UUID jdId,
-        UUID studentId) {
+                UUID jdId,
+                String studentId) {
 }

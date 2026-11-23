@@ -2,8 +2,6 @@ package com.ptit.dashboard_service.entity;
 
 import jakarta.persistence.*;
 
-import java.util.UUID;
-
 @Entity
 @Table(name = "student_position_match_stats")
 public class StudentPositionMatchStats {
@@ -12,7 +10,7 @@ public class StudentPositionMatchStats {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private UUID studentId;
+    private String studentId;
 
     private String jdPosition;
 
@@ -24,7 +22,7 @@ public class StudentPositionMatchStats {
     }
 
     public StudentPositionMatchStats(
-            UUID studentId,
+            String studentId,
             String jdPosition,
             Integer analysisCount,
             Double averageMatchScore) {
@@ -38,11 +36,11 @@ public class StudentPositionMatchStats {
         return id;
     }
 
-    public UUID getStudentId() {
+    public String getStudentId() {
         return studentId;
     }
 
-    public void setStudentId(UUID studentId) {
+    public void setStudentId(String studentId) {
         this.studentId = studentId;
     }
 

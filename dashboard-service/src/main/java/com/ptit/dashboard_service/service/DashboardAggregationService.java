@@ -106,7 +106,7 @@ public class DashboardAggregationService {
     /**
      * Lấy thống kê sinh viên hiện có hoặc khởi tạo bản ghi mới.
      */
-    private StudentDashboardStats getOrCreateStudentStats(UUID studentId) {
+    private StudentDashboardStats getOrCreateStudentStats(String studentId) {
         return studentDashboardStatsRepository.findById(studentId)
                 .orElseGet(() -> new StudentDashboardStats(
                         studentId,

@@ -20,7 +20,7 @@ public interface JDService {
      * 5. Publish JD_PREPROCESSING_REQUEST -> RabbitMQ -> AI Engine.
      * 6. Trả về JDResponse với trạng thái PENDING.
      */
-    JDResponse createJD(CreateJDRequest request);
+    JDResponse createJD(String studentId, CreateJDRequest request);
 
     /**
      * Lấy danh sách JD của một sinh viên.
@@ -30,7 +30,7 @@ public interface JDService {
      * 2. Query các JD thuộc student.
      * 3. Mapping Entity -> JDResponse.
      */
-    List<JDResponse> getJDs(UUID studentId);
+    List<JDResponse> getJDs(String studentId);
 
     /**
      * Lấy thông tin một JD.

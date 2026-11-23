@@ -41,13 +41,13 @@ public class JDServiceImpl implements JDService {
          */
         @Override
         @Transactional
-        public JDResponse createJD(CreateJDRequest request) {
+        public JDResponse createJD(String studentId, CreateJDRequest request) {
 
                 // 1. Tìm Student theo userId, nếu chưa tồn tại thì tạo mới
-                Student student = studentRepository.findById(request.studentId())
+                Student student = studentRepository.findById(studentId)
                                 .orElseGet(() -> studentRepository.save(
                                                 Student.builder()
-                                                                .studentID(request.studentId())
+                                                                .studentId(studentId)
                                                                 .build()));
 
                 // 2. Tạo JD entity
@@ -67,7 +67,7 @@ public class JDServiceImpl implements JDService {
                 coreMessageProducer.sendJDAddEvent(
                                 new JDAddRequest(
                                                 savedJD.getJdId(),
-                                                student.getStudentID()));
+                                                student.getStudentId()));
 
                 // 5. Gửi JD sang AI Engine preprocessing
                 coreMessageProducer.sendJDPreprocessingRequest(
@@ -124,7 +124,7 @@ public class JDServiceImpl implements JDService {
                 coreMessageProducer.sendJDAddEvent(
                                 new JDAddRequest(
                                                 savedJD.getJdId(),
-                                                savedJD.getStudent().getStudentID()));
+                                                savedJD.getStudent().getStudentId()));
         }
 
         /**
@@ -132,14 +132,14 @@ public class JDServiceImpl implements JDService {
          */
         @Override
         @Transactional(readOnly = true)
-        public List<JDResponse> getJDs(UUID studentId) {
+        public List<JDResponse> getJDs(String studentId) {
 
                 // TODO:
                 // 1. Kiểm tra student tồn tại nếu cần.
                 // 2. Query JD theo studentId.
                 // 3. Mapping Entity -> Response.
 
-                return jdRepository.findByStudentStudentId(studentId)
+                return jdRepository.findByStudentId(studentId)
                                 .stream()
                                 .map(this::toResponse)
                                 .toList();
@@ -165,7 +165,7 @@ public class JDServiceImpl implements JDService {
 
                 return new JDResponse(
                                 jd.getJdId(),
-                                jd.getStudent().getStudentID(),
+                                jd.getStudent().getStudentId(),
                                 jd.getTitle(),
                                 jd.getStatus(),
                                 jd.getCreatedAt(),

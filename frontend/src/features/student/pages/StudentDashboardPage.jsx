@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import '../../../styles/dashboard.css'
 import CVJDAnalysisPage from './CVJDAnalysisPage'
+import StudentOverviewPage from './StudentOverviewPage'
 
 const menuItems = [
     { id: 'overview', label: 'Tổng quan' },
@@ -59,7 +60,7 @@ function StudentDashboardPage({ onLogout }) {
 
     const renderContent = () => {
         if (activeMenu === 'overview') {
-            return <DashboardOverview />
+            return <StudentOverviewPage />
         }
 
         if (activeMenu === 'analysis') {

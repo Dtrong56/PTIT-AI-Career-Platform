@@ -8,29 +8,29 @@ import java.util.UUID;
 
 public record DashboardAnalysisResult(
 
-                UUID analysisId,
+        UUID analysisId,
 
-                UUID studentId,
+        String studentId,
 
-                UUID cvId,
+        UUID cvId,
 
-                UUID jdId,
+        UUID jdId,
 
-                String jdPosition,
+        String jdPosition,
 
-                AnalysisStatus status,
+        AnalysisStatus status,
 
-                Double matchScore,
+        Double matchScore,
 
-                Double semanticScore,
+        Double semanticScore,
 
-                Double skillScore,
+        Double skillScore,
 
-                LocalDateTime createdAt,
+        LocalDateTime createdAt,
 
-                LocalDateTime completedAt,
+        LocalDateTime completedAt,
 
-                List<SkillGapResponse> skillGaps
+        List<SkillGapResponse> skillGaps
 
 ) {
 }

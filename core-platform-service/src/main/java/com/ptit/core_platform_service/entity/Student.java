@@ -5,7 +5,6 @@ import lombok.*;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 @Entity
 @Table(name = "students")
@@ -17,7 +16,8 @@ import java.util.UUID;
 public class Student {
 
     @Id
-    private UUID studentID;
+    @Column(name = "student_id", nullable = false, updatable = false)
+    private String studentId;
 
     @OneToMany(mappedBy = "student")
     @Builder.Default

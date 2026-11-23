@@ -22,12 +22,12 @@ public interface AnalysisService {
      * 6. Publish CV_ANALYSIS_REQUEST -> RabbitMQ -> AI Engine.
      * 7. Trả về AnalysisResponse với trạng thái PENDING.
      */
-    AnalysisResponse createAnalysis(CreateAnalysisRequest request);
+    AnalysisResponse createAnalysis(String studentId, CreateAnalysisRequest request);
 
     /**
      * Lấy danh sách kết quả phân tích của một sinh viên.
      */
-    List<AnalysisResponse> getAnalyses(UUID studentId);
+    List<AnalysisResponse> getAnalyses(String studentId);
 
     /**
      * Lấy chi tiết một kết quả phân tích.

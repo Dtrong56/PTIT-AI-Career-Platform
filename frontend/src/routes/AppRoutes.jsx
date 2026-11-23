@@ -219,6 +219,16 @@ function AppRoutes() {
                 }
             />
 
+            {/* TEST giao diện Dashboard Sinh viên */}
+            <Route
+                path="/test-faculty-dashboard"
+                element={
+                    <FacultyDashboardPage
+                        onLogout={() => {}}
+                    />
+                }
+            />
+
             {/* Khoa quản lý tài khoản sinh viên */}
             <Route
                 path="/faculty/students"

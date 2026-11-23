@@ -1,5 +1,6 @@
 package com.ptit.core_platform_service.controller;
 
+import com.ptit.core_platform_service.config.security.CurrentUser;
 import com.ptit.core_platform_service.dto.analysis.AnalysisResponse;
 import com.ptit.core_platform_service.dto.analysis.CreateAnalysisRequest;
 import com.ptit.core_platform_service.entity.enums.AnalysisStatus;
@@ -34,7 +35,9 @@ public class AnalysisController {
     public AnalysisResponse createAnalysis(
             @Valid @RequestBody CreateAnalysisRequest request) {
 
-        return analysisService.createAnalysis(request);
+        String studentId = CurrentUser.getStudentId();
+
+        return analysisService.createAnalysis(studentId, request);
     }
 
     /**
@@ -44,7 +47,7 @@ public class AnalysisController {
      */
     @GetMapping
     public List<AnalysisResponse> getAnalyses(
-            @RequestParam UUID studentId) {
+            @RequestParam String studentId) {
 
         return analysisService.getAnalyses(studentId);
     }

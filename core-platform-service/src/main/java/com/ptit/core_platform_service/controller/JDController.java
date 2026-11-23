@@ -1,5 +1,6 @@
 package com.ptit.core_platform_service.controller;
 
+import com.ptit.core_platform_service.config.security.CurrentUser;
 import com.ptit.core_platform_service.dto.jd.CreateJDRequest;
 import com.ptit.core_platform_service.dto.jd.JDResponse;
 import com.ptit.core_platform_service.service.JDService;
@@ -32,7 +33,9 @@ public class JDController {
     public JDResponse createJD(
             @Valid @RequestBody CreateJDRequest request) {
 
-        return jdService.createJD(request);
+        String studentId = CurrentUser.getStudentId();
+
+        return jdService.createJD(studentId, request);
     }
 
     /**
@@ -42,7 +45,7 @@ public class JDController {
      */
     @GetMapping
     public List<JDResponse> getJDs(
-            @RequestParam UUID studentId) {
+            @RequestParam String studentId) {
 
         return jdService.getJDs(studentId);
     }

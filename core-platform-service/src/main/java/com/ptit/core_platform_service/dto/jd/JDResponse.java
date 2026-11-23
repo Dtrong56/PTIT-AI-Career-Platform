@@ -6,11 +6,10 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 public record JDResponse(
-        UUID jdId,
-        UUID studentId,
-        String title,
-        ProcessingStatus status,
-        LocalDateTime createdAt,
-        LocalDateTime updatedAt
-) {
+                UUID jdId,
+                String studentId,
+                String title,
+                ProcessingStatus status,
+                LocalDateTime createdAt,
+                LocalDateTime updatedAt) {
 }
