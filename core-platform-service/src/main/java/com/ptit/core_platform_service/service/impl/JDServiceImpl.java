@@ -15,11 +15,13 @@ import com.ptit.core_platform_service.service.JDService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import lombok.extern.slf4j.Slf4j;
 
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class JDServiceImpl implements JDService {
@@ -63,6 +65,10 @@ public class JDServiceImpl implements JDService {
                 // 3. Lưu JD
                 JD savedJD = jdRepository.save(jd);
 
+                log.info("Saved JD: jdId={}, rawContent={}",
+                                savedJD.getJdId(),
+                                savedJD.getRawContent());
+
                 // 4. Thông báo Dashboard
                 coreMessageProducer.sendJDAddEvent(
                                 new JDAddRequest(
@@ -70,10 +76,15 @@ public class JDServiceImpl implements JDService {
                                                 student.getStudentId()));
 
                 // 5. Gửi JD sang AI Engine preprocessing
-                coreMessageProducer.sendJDPreprocessingRequest(
-                                new JDPreprocessingRequest(
-                                                savedJD.getJdId(),
-                                                savedJD.getRawContent()));
+                JDPreprocessingRequest preprocessingRequest = new JDPreprocessingRequest(
+                                savedJD.getJdId(),
+                                savedJD.getRawContent());
+
+                log.info("Sending JD preprocessing request: jdId={}, rawContent={}",
+                                preprocessingRequest.jdId(),
+                                preprocessingRequest.rawContent());
+
+                coreMessageProducer.sendJDPreprocessingRequest(preprocessingRequest);
 
                 // 6. Trả response
                 return toResponse(savedJD);
@@ -139,7 +150,7 @@ public class JDServiceImpl implements JDService {
                 // 2. Query JD theo studentId.
                 // 3. Mapping Entity -> Response.
 
-                return jdRepository.findByStudentId(studentId)
+                return jdRepository.findByStudent_StudentId(studentId)
                                 .stream()
                                 .map(this::toResponse)
                                 .toList();
