@@ -29,6 +29,10 @@ public class JDPreprocessingConsumer {
         @RabbitListener(queues = RabbitMQConfig.AI_JD_PREPROCESSING_QUEUE)
         public void consume(JDPreprocessingRequest request) {
 
+                // log.info("Received JD preprocessing: request={}, jdId={}",
+                // request,
+                // request == null ? null : request.jdId());
+
                 // Không thể tạo kết quả nghiệp vụ nếu không có jdId để đối chiếu.
                 if (request == null || request.jdId() == null) {
                         log.error("Received invalid JD preprocessing request: request={}, jdId={}",
@@ -45,7 +49,12 @@ public class JDPreprocessingConsumer {
                 JDPreprocessingResult result;
 
                 try {
+                        log.info("[CONSUMER] Received request: jdId={}", request.jdId());
+                        log.info("[CONSUMER] About to call preprocessingService.preprocess()");
+
                         result = preprocessingService.preprocess(request);
+
+                        log.info("[CONSUMER] Preprocessing returned successfully");
 
                         log.info(
                                         "JD preprocessing completed: jdId={}, jdPosition={}",

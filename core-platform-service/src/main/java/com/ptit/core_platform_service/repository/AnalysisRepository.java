@@ -1,3 +1,4 @@
+
 package com.ptit.core_platform_service.repository;
 
 import com.ptit.core_platform_service.entity.Analysis;
@@ -10,9 +11,9 @@ import java.util.UUID;
 
 public interface AnalysisRepository extends JpaRepository<Analysis, UUID> {
 
-        List<Analysis> findByCvId(UUID cvId);
+        List<Analysis> findByCv_CvId(UUID cvId);
 
-        List<Analysis> findByJdId(UUID jdId);
+        List<Analysis> findByJd_JdId(UUID jdId);
 
         @Query("""
                         SELECT a

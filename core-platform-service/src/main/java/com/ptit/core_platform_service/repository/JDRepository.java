@@ -8,5 +8,5 @@ import java.util.UUID;
 
 public interface JDRepository extends JpaRepository<JD, UUID> {
 
-    List<JD> findByStudentId(String studentId);
+    List<JD> findByStudent_StudentId(String studentId);
 }

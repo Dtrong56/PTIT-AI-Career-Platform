@@ -8,5 +8,5 @@ import java.util.UUID;
 
 public interface CVRepository extends JpaRepository<CV, UUID> {
 
-    List<CV> findByStudentId(String studentId);
+    List<CV> findByStudent_StudentId(String studentId);
 }

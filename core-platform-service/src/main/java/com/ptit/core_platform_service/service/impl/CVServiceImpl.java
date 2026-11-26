@@ -120,7 +120,7 @@ public class CVServiceImpl implements CVService {
                         String studentId) {
 
                 return cvRepository
-                                .findByStudentId(studentId)
+                                .findByStudent_StudentId(studentId)
                                 .stream()
                                 .map(this::mapToResponse)
                                 .toList();
@@ -213,7 +213,7 @@ public class CVServiceImpl implements CVService {
          * @return
          */
         private Student getOrCreateStudent(String userId) {
-                return studentRepository.findByUserId(userId)
+                return studentRepository.findByStudentId(userId)
                                 .orElseGet(() -> {
                                         Student student = Student.builder()
                                                         .studentId(userId)
