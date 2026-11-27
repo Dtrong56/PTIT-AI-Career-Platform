@@ -9,8 +9,13 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Service
 public class SimilarityService {
+
+    private static final Logger log = LoggerFactory.getLogger(SimilarityService.class);
 
     private static final double MIN_COSINE = 0.40;
     private static final double MAX_COSINE = 0.85;
@@ -28,18 +33,64 @@ public class SimilarityService {
     public SimilarityResult calculateSimilarity(
             String structuredCv,
             String structuredJd) {
+
+        long startTime = System.currentTimeMillis();
+
+        log.info("[SIMILARITY] Building CV representative text");
+
         String cvText = buildCvRepresentativeText(structuredCv);
+
+        log.info(
+                "[SIMILARITY] CV representative text built: length={}",
+                cvText.length());
+
+        log.info("[SIMILARITY] Building JD representative text");
+
         String jdText = buildJdRepresentativeText(structuredJd);
 
+        log.info(
+                "[SIMILARITY] JD representative text built: length={}",
+                jdText.length());
+
+        if (cvText.isBlank() || jdText.isBlank()) {
+            throw new IllegalArgumentException(
+                    "CV or JD representative text is empty.");
+        }
+
+        log.info("[SIMILARITY] Calling embedding API for CV");
+
+        long cvEmbeddingStart = System.currentTimeMillis();
+
         float[] cvEmbedding = embeddingModel.embed(cvText);
+
+        log.info(
+                "[SIMILARITY] CV embedding completed: dimensions={}, durationMs={}",
+                cvEmbedding.length,
+                System.currentTimeMillis() - cvEmbeddingStart);
+
+        log.info("[SIMILARITY] Calling embedding API for JD");
+
+        long jdEmbeddingStart = System.currentTimeMillis();
+
         float[] jdEmbedding = embeddingModel.embed(jdText);
+
+        log.info(
+                "[SIMILARITY] JD embedding completed: dimensions={}, durationMs={}",
+                jdEmbedding.length,
+                System.currentTimeMillis() - jdEmbeddingStart);
+
+        log.info("[SIMILARITY] Calculating cosine similarity");
 
         double cosine = cosineSimilarity(cvEmbedding, jdEmbedding);
         double normalized = normalizeSemanticScore(cosine);
 
-        return new SimilarityResult(
+        log.info(
+                "[SIMILARITY] Similarity completed: cosine={}, semanticScore={}, totalDurationMs={}",
                 cosine,
-                normalized);
+                normalized,
+                System.currentTimeMillis() - startTime);
+
+        return new SimilarityResult(cosine, normalized);
     }
 
     private String buildCvRepresentativeText(String structuredCv) {
@@ -200,16 +251,28 @@ public class SimilarityService {
     public double calculateCosineSimilarity(
             String skillA,
             String skillB) {
+
         if (skillA == null || skillA.isBlank()
                 || skillB == null || skillB.isBlank()) {
             throw new IllegalArgumentException(
                     "Skill text must not be empty");
         }
 
+        log.debug("[SIMILARITY] Embedding skill pair for semantic comparison");
+
+        long startTime = System.currentTimeMillis();
+
         float[] vectorA = embeddingModel.embed(skillA);
         float[] vectorB = embeddingModel.embed(skillB);
 
-        return cosineSimilarity(vectorA, vectorB);
+        double cosine = cosineSimilarity(vectorA, vectorB);
+
+        log.debug(
+                "[SIMILARITY] Skill pair comparison completed: cosine={}, durationMs={}",
+                cosine,
+                System.currentTimeMillis() - startTime);
+
+        return cosine;
     }
 
     public double normalizeSemanticScore(double cosine) {

@@ -15,8 +15,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Service
 public class SkillGapService {
+
+    private static final Logger log = LoggerFactory.getLogger(SkillGapService.class);
 
     private static final double SEMANTIC_MATCH_THRESHOLD = 0.82;
 
@@ -53,11 +58,22 @@ public class SkillGapService {
             String structuredCv,
             String structuredJd) throws Exception {
 
+        long startTime = System.currentTimeMillis();
+
+        log.info("[SKILL-GAP] Starting skill gap analysis");
+
         JsonNode cv = objectMapper.readTree(structuredCv);
         JsonNode jd = objectMapper.readTree(structuredJd);
 
         JsonNode jdSkills = jd.path("skills");
+
+        log.info(
+                "[SKILL-GAP] JD skills count: {}",
+                jdSkills.isArray() ? jdSkills.size() : 0);
+
         Map<String, SkillCandidate> cvSkills = extractCVSkills(cv, jdSkills);
+
+        log.info("[SKILL-GAP] CV skill extraction completed: candidates={}", cvSkills.size());
 
         List<SkillGapResult> results = new ArrayList<>();
 
@@ -88,6 +104,12 @@ public class SkillGapService {
                     type,
                     cvSkills);
 
+            log.info(
+                    "[SKILL-GAP] Skill evaluated: type={}, status={}, score={}",
+                    type,
+                    gap.matchStatus(),
+                    gap.score());
+
             results.add(gap);
 
             totalWeightedScore += gap.score() * weight;
@@ -97,6 +119,12 @@ public class SkillGapService {
         double skillScore = totalWeight == 0.0
                 ? 0.0
                 : totalWeightedScore / totalWeight;
+
+        log.info(
+                "[SKILL-GAP] Skill gap analysis completed: totalSkills={}, skillScore={}, durationMs={}",
+                results.size(),
+                skillScore,
+                System.currentTimeMillis() - startTime);
 
         return new Result(
                 results,
@@ -133,6 +161,8 @@ public class SkillGapService {
             return unclear(jdSkill, type);
         }
 
+        log.debug("[SKILL-GAP] Exact match found");
+
         // 2. Hierarchical matching
         for (SkillCandidate candidate : cvSkills.values()) {
 
@@ -155,9 +185,13 @@ public class SkillGapService {
             }
         }
 
+        log.debug("[SKILL-GAP] Hierarchical match found");
+
         // 3. Semantic matching
         SkillCandidate bestCandidate = null;
         double bestSimilarity = -1.0;
+
+        log.debug("[SKILL-GAP] Starting semantic matching");
 
         for (SkillCandidate candidate : cvSkills.values()) {
 
@@ -172,6 +206,12 @@ public class SkillGapService {
                 }
 
             } catch (Exception exception) {
+
+                log.error(
+                        "[SKILL-GAP] Semantic comparison failed: candidate={}",
+                        candidate.name(),
+                        exception);
+
                 throw new IllegalStateException(
                         "Cannot calculate skill similarity between "
                                 + jdSkill + " and " + candidate.name(),
