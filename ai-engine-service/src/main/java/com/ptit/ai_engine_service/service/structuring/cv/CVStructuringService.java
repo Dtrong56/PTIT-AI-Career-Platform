@@ -1,24 +1,38 @@
 
 package com.ptit.ai_engine_service.service.structuring.cv;
 
+import com.google.genai.errors.ApiException;
+import jakarta.annotation.PostConstruct;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
 public class CVStructuringService {
 
+   private static final Logger log = LoggerFactory.getLogger(CVStructuringService.class);
+
+   private static final int MAX_ATTEMPTS = 3;
+
    private final ChatClient chatClient;
+
+   @Value("${spring.ai.google.genai.chat.model}")
+   private String model;
 
    public CVStructuringService(ChatClient chatClient) {
       this.chatClient = chatClient;
    }
 
+   @PostConstruct
+   public void logModel() {
+      log.info("Current Gemini chat model for CV structuring: {}", model);
+   }
+
    /**
     * Cấu trúc hóa thông tin CV thành JSON.
-    *
-    * Bảo toàn các thông tin về kỹ năng, kinh nghiệm,
-    * dự án, chứng chỉ và chuyên ngành học để phục vụ
-    * mô hình phân tích mức độ phù hợp CV-JD.
+    * Retry khi Gemini gặp lỗi server tạm thời (HTTP 5xx).
     */
    public String structure(String rawText) {
 
@@ -26,6 +40,53 @@ public class CVStructuringService {
          throw new IllegalArgumentException(
                "CV raw text must not be empty.");
       }
+
+      for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+         try {
+            return callGemini(rawText);
+
+         } catch (RuntimeException exception) {
+
+            ApiException apiException = findApiException(exception);
+
+            if (apiException == null
+                  || !isRetryable(apiException.code())
+                  || attempt == MAX_ATTEMPTS) {
+
+               throw exception;
+            }
+
+            long delay = 1000L * (1L << (attempt - 1));
+
+            log.warn(
+                  "Gemini temporarily unavailable during CV structuring. "
+                        + "HTTP status={}, attempt={}/{}, retrying in {} ms",
+                  apiException.code(),
+                  attempt,
+                  MAX_ATTEMPTS,
+                  delay);
+
+            try {
+               Thread.sleep(delay);
+
+            } catch (InterruptedException interruptedException) {
+               Thread.currentThread().interrupt();
+
+               throw new RuntimeException(
+                     "Gemini CV structuring retry was interrupted.",
+                     interruptedException);
+            }
+         }
+      }
+
+      throw new IllegalStateException(
+            "Gemini CV structuring failed after all retry attempts.");
+   }
+
+   /**
+    * Gọi Gemini để cấu trúc dữ liệu CV.
+    */
+   private String callGemini(String rawText) {
 
       String systemPrompt = """
             You are a professional CV information extraction
@@ -180,14 +241,11 @@ public class CVStructuringService {
                use OTHER.
             8. Keep skills[] as a candidate-level list of
                explicitly stated skills and competencies.
-
             9. Keep technologies[] in Experience and Projects
                as context-specific technical evidence.
-
             10. A technology appearing in technologies[] does
                 not automatically mean it must be added to
                 skills[].
-
             11. Do not infer a candidate's skill proficiency
                 or practical expertise solely from the presence
                 of a technology in a project or work experience.
@@ -233,5 +291,30 @@ public class CVStructuringService {
                   .param("content", rawText))
             .call()
             .content();
+   }
+
+   /**
+    * Tìm ApiException trong chuỗi nguyên nhân của exception.
+    */
+   private ApiException findApiException(Throwable exception) {
+
+      Throwable current = exception;
+
+      while (current != null) {
+         if (current instanceof ApiException apiException) {
+            return apiException;
+         }
+
+         current = current.getCause();
+      }
+
+      return null;
+   }
+
+   /**
+    * Chỉ retry với lỗi server HTTP 5xx.
+    */
+   private boolean isRetryable(int statusCode) {
+      return statusCode >= 500 && statusCode < 600;
    }
 }
