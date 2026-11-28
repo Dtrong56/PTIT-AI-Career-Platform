@@ -286,4 +286,52 @@ public class SimilarityService {
             double cosineSimilarity,
             double semanticScore) {
     }
+
+    /**
+     * Tạo embedding cho một skill.
+     * Vector chỉ được sử dụng trong bộ nhớ của lần phân tích hiện tại.
+     */
+    public float[] embedSkill(String skill) {
+
+        if (skill == null || skill.isBlank()) {
+            throw new IllegalArgumentException("Skill must not be blank");
+        }
+
+        return embeddingModel.embed(skill.trim());
+    }
+
+    /**
+     * Tính cosine similarity từ hai embedding đã có.
+     * Không gọi Embedding API trong method này.
+     */
+    public double calculateCosineSimilarity(
+            float[] vectorA,
+            float[] vectorB) {
+
+        if (vectorA == null || vectorB == null
+                || vectorA.length == 0
+                || vectorB.length == 0) {
+            throw new IllegalArgumentException("Embedding vectors must not be empty");
+        }
+
+        if (vectorA.length != vectorB.length) {
+            throw new IllegalArgumentException("Embedding dimensions do not match");
+        }
+
+        double dotProduct = 0.0;
+        double normA = 0.0;
+        double normB = 0.0;
+
+        for (int i = 0; i < vectorA.length; i++) {
+            dotProduct += vectorA[i] * vectorB[i];
+            normA += vectorA[i] * vectorA[i];
+            normB += vectorB[i] * vectorB[i];
+        }
+
+        if (normA == 0.0 || normB == 0.0) {
+            throw new IllegalArgumentException("Embedding vector has zero magnitude");
+        }
+
+        return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
+    }
 }
