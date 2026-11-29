@@ -9,30 +9,26 @@ import {
     ResponsiveContainer,
 } from 'recharts'
 
-// Dữ liệu mẫu - sẽ thay bằng API sau
-const missingSkillsData = [
-    { skill: 'English', count: 85 },
-    { skill: 'Docker', count: 68 },
-    { skill: 'AWS', count: 54 },
-    { skill: 'Unit Testing', count: 43 },
-    { skill: 'System Design', count: 36 },
-]
-
-const interviewScoreData = [
-    { position: 'Backend', score: 8.2 },
-    { position: 'Frontend', score: 7.8 },
-    { position: 'AI Engineer', score: 8.6 },
-    { position: 'Data Analyst', score: 7.5 },
-    { position: 'DevOps', score: 7.9 },
-]
-
 // Biểu đồ Top 5 kỹ năng còn thiếu
-function MissingSkillsChart() {
+function MissingSkillsChart({ data = [] }) {
+    if (!data.length) {
+        return (
+            <div className="faculty-chart-empty">
+                Chưa có dữ liệu kỹ năng còn thiếu
+            </div>
+        )
+    }
+
+    const chartData = data.map((item) => ({
+        skill: item.skillName,
+        count: item.count,
+    }))
+
     return (
         <div className="faculty-chart">
             <ResponsiveContainer width="100%" height={300}>
                 <BarChart
-                    data={missingSkillsData}
+                    data={chartData}
                     layout="vertical"
                     margin={{
                         top: 10,
@@ -54,7 +50,7 @@ function MissingSkillsChart() {
                     <YAxis
                         type="category"
                         dataKey="skill"
-                        width={110}
+                        width={150}
                         tick={{ fontSize: 12 }}
                     />
 
@@ -77,47 +73,52 @@ function MissingSkillsChart() {
     )
 }
 
-// Biểu đồ điểm phỏng vấn trung bình
-function InterviewScoreChart() {
+// Biểu đồ điểm phỏng vấn
+function InterviewScoreChart({ data = [] }) {
+    if (!data.length) {
+        return (
+            <div className="faculty-chart-empty">
+                Chưa có dữ liệu điểm phỏng vấn
+            </div>
+        )
+    }
+
+    const chartData = data.map((item) => ({
+        position: item.jdPosition,
+        score: item.averageInterviewScore,
+        interviewCount: item.interviewCount,
+    }))
+
     return (
         <div className="faculty-chart">
             <ResponsiveContainer width="100%" height={300}>
-                <BarChart
-                    data={interviewScoreData}
-                    margin={{
-                        top: 10,
-                        right: 15,
-                        left: 0,
-                        bottom: 10,
-                    }}
-                >
+                <BarChart data={chartData}>
                     <CartesianGrid
                         strokeDasharray="3 3"
                         vertical={false}
                     />
 
-                    <XAxis
-                        dataKey="position"
-                        tick={{ fontSize: 12 }}
-                    />
+                    <XAxis dataKey="position" />
 
-                    <YAxis
-                        domain={[0, 10]}
-                        tick={{ fontSize: 12 }}
-                    />
+                    <YAxis domain={[0, 10]} />
 
                     <Tooltip
-                        formatter={(value) => [
-                            `${value}/10`,
-                            'Điểm trung bình',
-                        ]}
+                        formatter={(value, name, props) => {
+                            if (name === 'score') {
+                                return [
+                                    `${value}/10 (${props.payload.interviewCount} lượt)`,
+                                    'Điểm trung bình',
+                                ]
+                            }
+
+                            return value
+                        }}
                     />
 
                     <Bar
                         dataKey="score"
                         fill="#2563eb"
                         radius={[6, 6, 0, 0]}
-                        barSize={42}
                     />
                 </BarChart>
             </ResponsiveContainer>
@@ -125,11 +126,19 @@ function InterviewScoreChart() {
     )
 }
 
-function FacultyOverviewPage() {
+function FacultyOverviewPage({ dashboardData }) {
+    const totalCVAnalysis =
+        dashboardData?.totalCVAnalysis ?? 0
+
+    const topSkillGaps =
+        dashboardData?.topSkillGaps ?? []
+
+    const interviewScores =
+        dashboardData?.interviewScores ?? []
+
     return (
         <section className="dashboard-overview">
 
-            {/* TIÊU ĐỀ */}
             <div className="dashboard-page-heading">
                 <h1>Tổng quan hoạt động</h1>
                 <p>
@@ -148,11 +157,11 @@ function FacultyOverviewPage() {
                         <h3>Số lượng CV đã phân tích</h3>
 
                         <p className="dashboard-stat-value">
-                            --
+                            {totalCVAnalysis}
                         </p>
 
                         <span className="dashboard-status">
-                            Dữ liệu minh họa
+                            Tổng số lượt phân tích
                         </span>
                     </article>
                 </div>
@@ -164,7 +173,6 @@ function FacultyOverviewPage() {
 
                 <div className="faculty-chart-grid">
 
-                    {/* TOP 5 KỸ NĂNG */}
                     <article className="dashboard-card faculty-chart-card">
                         <h3>Top 5 kỹ năng còn thiếu</h3>
 
@@ -173,14 +181,11 @@ function FacultyOverviewPage() {
                             nhiều nhất dựa trên kết quả phân tích CV.
                         </p>
 
-                        <MissingSkillsChart />
-
-                        <span className="dashboard-status">
-                            Dữ liệu minh họa
-                        </span>
+                        <MissingSkillsChart
+                            data={topSkillGaps}
+                        />
                     </article>
 
-                    {/* ĐIỂM PHỎNG VẤN */}
                     <article className="dashboard-card faculty-chart-card">
                         <h3>Điểm phỏng vấn trung bình</h3>
 
@@ -189,11 +194,9 @@ function FacultyOverviewPage() {
                             giữa các nhóm vị trí tuyển dụng.
                         </p>
 
-                        <InterviewScoreChart />
-
-                        <span className="dashboard-status">
-                            Dữ liệu minh họa
-                        </span>
+                        <InterviewScoreChart
+                            data={interviewScores}
+                        />
                     </article>
 
                 </div>

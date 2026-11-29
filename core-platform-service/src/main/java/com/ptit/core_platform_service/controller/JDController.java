@@ -2,7 +2,9 @@ package com.ptit.core_platform_service.controller;
 
 import com.ptit.core_platform_service.config.security.CurrentUser;
 import com.ptit.core_platform_service.dto.jd.CreateJDRequest;
+import com.ptit.core_platform_service.dto.jd.JDDetailResponse;
 import com.ptit.core_platform_service.dto.jd.JDResponse;
+import com.ptit.core_platform_service.entity.JD;
 import com.ptit.core_platform_service.service.JDService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -44,8 +46,9 @@ public class JDController {
      * Lấy danh sách JD của sinh viên.
      */
     @GetMapping
-    public List<JDResponse> getJDs(
-            @RequestParam String studentId) {
+    public List<JDDetailResponse> getJDs() {
+
+        String studentId = CurrentUser.getStudentId();
 
         return jdService.getJDs(studentId);
     }
@@ -56,7 +59,7 @@ public class JDController {
      * Lấy thông tin chi tiết của một JD.
      */
     @GetMapping("/{jdId}")
-    public JDResponse getJD(
+    public JDDetailResponse getJD(
             @PathVariable UUID jdId) {
 
         return jdService.getJD(jdId);

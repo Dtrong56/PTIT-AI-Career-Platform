@@ -1,37 +1,52 @@
 
 import '../../../styles/dashboard.css'
 
-// Mock data - sẽ thay bằng dữ liệu API sau
-const mockDashboardData = {
-    totalCVs: 12,
-    totalJDs: 8,
-    totalAnalyses: 24,
+function RadarChart({ data = [] }) {
+    if (!data.length) {
+        return (
+            <div className="student-chart-empty">
+                Chưa có dữ liệu phân tích theo vị trí công việc.
+            </div>
+        )
+    }
 
-    averageMatchScoreByPosition: [
-        {
-            position: 'Backend Developer',
-            averageMatchScore: 85,
-        },
-        {
-            position: 'Frontend Developer',
-            averageMatchScore: 78,
-        },
-        {
-            position: 'Data Analyst',
-            averageMatchScore: 68,
-        },
-        {
-            position: 'AI Engineer',
-            averageMatchScore: 92,
-        },
-        {
-            position: 'DevOps Engineer',
-            averageMatchScore: 73,
-        },
-    ],
-}
+    // Nếu có ít hơn 3 vị trí, dùng thanh tiến trình
+    if (data.length < 3) {
+        return (
+            <div className="student-match-list">
+                {data.map((item, index) => {
+                    const score = Number(item.averageMatchScore) || 0
+                    const safeScore = Math.min(100, Math.max(0, score))
 
-function RadarChart({ data }) {
+                    return (
+                        <div
+                            className="student-match-item"
+                            key={`${item.position}-${index}`}
+                        >
+                            <div className="student-match-info">
+                                <strong>{item.position}</strong>
+                                <strong>{score.toFixed(2)}%</strong>
+                            </div>
+
+                            <div className="student-match-track">
+                                <div
+                                    className="student-match-progress"
+                                    style={{ width: `${safeScore}%` }}
+                                />
+                            </div>
+
+                            <span>
+                                {item.analysisCount} lượt phân tích
+                            </span>
+                        </div>
+                    )
+                })}
+            </div>
+        )
+    }
+
+    // Phần code Radar Chart cũ giữ nguyên bên dưới
+
     const centerX = 250
     const centerY = 175
     const radius = 115
@@ -57,7 +72,7 @@ function RadarChart({ data }) {
         }).join(' ')
 
     const scorePoints = data.map((item, index) =>
-        getPoint(item.averageMatchScore, index)
+        getPoint(item.averageMatchScore ?? 0, index)
     )
 
     const scorePolygon = scorePoints
@@ -87,7 +102,7 @@ function RadarChart({ data }) {
 
                     return (
                         <line
-                            key={item.position}
+                            key={`${item.position}-${index}`}
                             x1={centerX}
                             y1={centerY}
                             x2={point.x}
@@ -106,7 +121,7 @@ function RadarChart({ data }) {
                 {/* Các điểm dữ liệu */}
                 {scorePoints.map((point, index) => (
                     <circle
-                        key={data[index].position}
+                        key={`${data[index].position}-${index}`}
                         cx={point.x}
                         cy={point.y}
                         r="4"
@@ -114,13 +129,13 @@ function RadarChart({ data }) {
                     />
                 ))}
 
-                {/* Nhãn vị trí và điểm số */}
+                {/* Nhãn vị trí */}
                 {data.map((item, index) => {
                     const point = getPoint(100, index, labelRadius)
 
                     return (
                         <text
-                            key={item.position}
+                            key={`${item.position}-${index}`}
                             x={point.x}
                             y={point.y}
                             className="radar-label"
@@ -136,16 +151,24 @@ function RadarChart({ data }) {
     )
 }
 
-function StudentOverviewPage() {
-    const { totalCVs, totalJDs, totalAnalyses, averageMatchScoreByPosition } =
-        mockDashboardData
+function StudentOverviewPage({ dashboardData }) {
+    const totalCVs = dashboardData?.totalCV ?? 0
+    const totalJDs = dashboardData?.totalJD ?? 0
+    const totalAnalyses = dashboardData?.totalAnalysis ?? 0
+
+    const positionMatches = (dashboardData?.positionMatches ?? []).map(
+        (item) => ({
+            position: item.jdPosition,
+            analysisCount: item.analysisCount,
+            averageMatchScore: item.averageMatchScore,
+        })
+    )
 
     const statCards = [
         {
             id: 'cv',
             title: 'Số CV đã tải lên',
             value: totalCVs,
-            description: 'Tổng số CV đã lưu trên hệ thống',
             icon: '📄',
             color: 'blue',
         },
@@ -153,7 +176,6 @@ function StudentOverviewPage() {
             id: 'jd',
             title: 'Số JD đã tải lên',
             value: totalJDs,
-            description: 'Tổng số JD đã lưu trên hệ thống',
             icon: '💼',
             color: 'purple',
         },
@@ -161,7 +183,6 @@ function StudentOverviewPage() {
             id: 'analysis',
             title: 'Lượt phân tích CV-JD',
             value: totalAnalyses,
-            description: 'Tổng số lượt phân tích thành công',
             icon: '📊',
             color: 'orange',
         },
@@ -169,14 +190,6 @@ function StudentOverviewPage() {
 
     return (
         <section className="dashboard-overview">
-            {/* <div className="dashboard-page-heading">
-                <h1>Tổng quan</h1>
-                <p>
-                    Theo dõi hoạt động quản lý CV, JD và
-                    mức độ phù hợp với các vị trí công việc.
-                </p>
-            </div> */}
-
             {/* Các thẻ thống kê */}
             <section className="dashboard-stat-section">
                 <h2>Tổng quan hoạt động</h2>
@@ -201,10 +214,6 @@ function StudentOverviewPage() {
                                     {card.icon}
                                 </div>
                             </div>
-
-                            {/* <p className="student-stat-description">
-                                {card.description}
-                            </p> */}
                         </article>
                     ))}
                 </div>
@@ -227,12 +236,14 @@ function StudentOverviewPage() {
                         </span>
                     </div>
 
-                    <RadarChart data={averageMatchScoreByPosition} />
+                    <RadarChart data={positionMatches} />
 
-                    <div className="student-chart-legend">
-                        <span className="student-legend-dot" />
-                        Match Score trung bình
-                    </div>
+                    {positionMatches.length > 0 && (
+                        <div className="student-chart-legend">
+                            <span className="student-legend-dot" />
+                            Match Score trung bình
+                        </div>
+                    )}
                 </div>
             </section>
         </section>

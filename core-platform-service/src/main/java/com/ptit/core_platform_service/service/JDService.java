@@ -1,7 +1,9 @@
 package com.ptit.core_platform_service.service;
 
 import com.ptit.core_platform_service.dto.jd.CreateJDRequest;
+import com.ptit.core_platform_service.dto.jd.JDDetailResponse;
 import com.ptit.core_platform_service.dto.jd.JDResponse;
+import com.ptit.core_platform_service.entity.JD;
 import com.ptit.core_platform_service.messaging.JDPreprocessingResult;
 
 import java.util.List;
@@ -30,7 +32,7 @@ public interface JDService {
      * 2. Query các JD thuộc student.
      * 3. Mapping Entity -> JDResponse.
      */
-    List<JDResponse> getJDs(String studentId);
+    List<JDDetailResponse> getJDs(String studentId);
 
     /**
      * Lấy thông tin một JD.
@@ -40,7 +42,7 @@ public interface JDService {
      * 2. Nếu không tồn tại -> throw exception.
      * 3. Mapping Entity -> JDResponse.
      */
-    JDResponse getJD(UUID jdId);
+    JDDetailResponse getJD(UUID jdId);
 
     /**
      * Xử lý kết quả preprocessing JD từ AI Engine.

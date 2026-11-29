@@ -1,6 +1,7 @@
 package com.ptit.core_platform_service.service.impl;
 
 import com.ptit.core_platform_service.dto.jd.CreateJDRequest;
+import com.ptit.core_platform_service.dto.jd.JDDetailResponse;
 import com.ptit.core_platform_service.dto.jd.JDResponse;
 import com.ptit.core_platform_service.entity.JD;
 import com.ptit.core_platform_service.entity.Student;
@@ -51,6 +52,12 @@ public class JDServiceImpl implements JDService {
                                                 Student.builder()
                                                                 .studentId(studentId)
                                                                 .build()));
+
+                // Log thông tin request nhận được
+                log.info("Received create JD request: studentId={}, title={}, rawContent={}",
+                                studentId,
+                                request.title(),
+                                request.rawContent());
 
                 // 2. Tạo JD entity
                 JD jd = JD.builder()
@@ -143,16 +150,19 @@ public class JDServiceImpl implements JDService {
          */
         @Override
         @Transactional(readOnly = true)
-        public List<JDResponse> getJDs(String studentId) {
+        public List<JDDetailResponse> getJDs(String studentId) {
 
-                // TODO:
-                // 1. Kiểm tra student tồn tại nếu cần.
-                // 2. Query JD theo studentId.
-                // 3. Mapping Entity -> Response.
+                // 1. Kiểm tra sinh viên tồn tại
+                if (!studentRepository.existsById(studentId)) {
+                        throw new RuntimeException("Student not found: " + studentId);
+                }
 
-                return jdRepository.findByStudent_StudentId(studentId)
-                                .stream()
-                                .map(this::toResponse)
+                // 2. Query JD theo studentId
+                List<JD> jds = jdRepository.findByStudent_StudentId(studentId);
+
+                // 3. Mapping sang JDDetailResponse
+                return jds.stream()
+                                .map(this::toDetailResponse)
                                 .toList();
         }
 
@@ -161,12 +171,12 @@ public class JDServiceImpl implements JDService {
          */
         @Override
         @Transactional(readOnly = true)
-        public JDResponse getJD(UUID jdId) {
+        public JDDetailResponse getJD(UUID jdId) {
 
                 JD jd = jdRepository.findById(jdId)
                                 .orElseThrow(() -> new RuntimeException("JD not found: " + jdId));
 
-                return toResponse(jd);
+                return toDetailResponse(jd);
         }
 
         /**
@@ -178,6 +188,19 @@ public class JDServiceImpl implements JDService {
                                 jd.getJdId(),
                                 jd.getStudent().getStudentId(),
                                 jd.getTitle(),
+                                jd.getStatus(),
+                                jd.getCreatedAt(),
+                                jd.getUpdatedAt());
+        }
+
+        private JDDetailResponse toDetailResponse(JD jd) {
+
+                return new JDDetailResponse(
+                                jd.getJdId(),
+                                jd.getTitle(),
+                                jd.getJdPosition(),
+                                jd.getRawContent(),
+                                jd.getStructuredContent(),
                                 jd.getStatus(),
                                 jd.getCreatedAt(),
                                 jd.getUpdatedAt());

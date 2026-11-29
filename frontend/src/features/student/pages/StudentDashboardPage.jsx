@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import '../../../styles/dashboard.css'
 import CVJDAnalysisPage from './CVJDAnalysisPage'
 import StudentOverviewPage from './StudentOverviewPage'
+
+import { getStudentDashboard } from '../services/studentDashboardService'
 
 const menuItems = [
     { id: 'overview', label: 'Tổng quan' },
@@ -51,8 +53,46 @@ function DashboardOverview() {
     )
 }
 
-function StudentDashboardPage({ onLogout }) {
+function StudentDashboardPage({ onLogout, accessToken }) {
     const [activeMenu, setActiveMenu] = useState('overview')
+
+    const [dashboardData, setDashboardData] = useState(null)
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState('')
+    const [refreshKey, setRefreshKey] = useState(0)
+
+    useEffect(() => {
+        if (activeMenu !== 'overview') return
+
+        let isMounted = true
+
+        async function fetchDashboard() {
+            try {
+                setLoading(true)
+                setError('')
+
+                const data = await getStudentDashboard(accessToken)
+
+                if (isMounted) {
+                    setDashboardData(data)
+                }
+            } catch (err) {
+                if (isMounted) {
+                    setError(err.message || 'Không thể tải dữ liệu tổng quan.')
+                }
+            } finally {
+                if (isMounted) {
+                    setLoading(false)
+                }
+            }
+        }
+
+        fetchDashboard()
+
+        return () => {
+            isMounted = false
+        }
+    }, [activeMenu, accessToken, refreshKey])
 
     const activeItem = menuItems.find(
         (item) => item.id === activeMenu
@@ -60,7 +100,43 @@ function StudentDashboardPage({ onLogout }) {
 
     const renderContent = () => {
         if (activeMenu === 'overview') {
-            return <StudentOverviewPage />
+            if (loading && !dashboardData) {
+                return (
+                    <section className="dashboard-placeholder">
+                        <p>Đang tải dữ liệu tổng quan...</p>
+                    </section>
+                )
+            }
+
+            if (error && !dashboardData) {
+                return (
+                    <section className="dashboard-placeholder">
+                        <h2>Không thể tải dữ liệu</h2>
+                        <p>{error}</p>
+
+                        <button
+                            type="button"
+                            onClick={() => setRefreshKey((prev) => prev + 1)}
+                        >
+                            Thử lại
+                        </button>
+                    </section>
+                )
+            }
+
+            return (
+                <>
+                    {error && (
+                        <p className="dashboard-error">
+                            {error}
+                        </p>
+                    )}
+
+                    <StudentOverviewPage
+                        dashboardData={dashboardData}
+                    />
+                </>
+            )
         }
 
         if (activeMenu === 'analysis') {

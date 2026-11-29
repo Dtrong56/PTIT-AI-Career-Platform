@@ -190,6 +190,7 @@ function AppRoutes() {
                     >
                         <StudentDashboardPage
                             onLogout={handleLogout}
+                            accessToken={session?.accessToken}
                         />
                     </ProtectedRoute>
                 }
@@ -214,6 +215,7 @@ function AppRoutes() {
                     >
                         <FacultyDashboardPage
                             onLogout={handleLogout}
+                            accessToken={session?.accessToken}
                         />
                     </ProtectedRoute>
                 }

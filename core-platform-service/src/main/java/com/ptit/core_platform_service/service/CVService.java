@@ -1,5 +1,6 @@
 package com.ptit.core_platform_service.service;
 
+import com.ptit.core_platform_service.dto.cv.CVDetailResponse;
 import com.ptit.core_platform_service.dto.cv.CVResponse;
 import com.ptit.core_platform_service.dto.cv.CreateCVRequest;
 import com.ptit.core_platform_service.entity.enums.ProcessingStatus;
@@ -30,24 +31,14 @@ public interface CVService {
                         MultipartFile file);
 
         /**
-         * Lấy danh sách CV của một sinh viên.
-         *
-         * Flow:
-         * 1. Validate studentId.
-         * 2. Query các CV thuộc student.
-         * 3. Mapping Entity -> CVResponse.
+         * Lấy danh sách CV của sinh viên.
          */
-        List<CVResponse> getCVs(String studentId);
+        List<CVDetailResponse> getCVs(String studentId);
 
         /**
-         * Lấy thông tin một CV.
-         *
-         * Flow:
-         * 1. Tìm CV theo cvId.
-         * 2. Nếu không tồn tại -> throw exception.
-         * 3. Mapping Entity -> CVResponse.
+         * Lấy thông tin CV theo ID.
          */
-        CVResponse getCV(UUID cvId);
+        CVDetailResponse getCV(UUID cvId);
 
         /**
          * Lấy trạng thái preprocessing của CV.

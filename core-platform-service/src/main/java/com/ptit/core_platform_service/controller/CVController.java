@@ -1,13 +1,13 @@
 package com.ptit.core_platform_service.controller;
 
 import com.ptit.core_platform_service.config.security.CurrentUser;
+import com.ptit.core_platform_service.dto.cv.CVDetailResponse;
 import com.ptit.core_platform_service.dto.cv.CVResponse;
 import com.ptit.core_platform_service.entity.enums.ProcessingStatus;
 import com.ptit.core_platform_service.service.CVService;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.MediaType;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -54,8 +54,9 @@ public class CVController {
      * Lấy danh sách CV của sinh viên.
      */
     @GetMapping
-    public List<CVResponse> getCVs(
-            @RequestParam String studentId) {
+    public List<CVDetailResponse> getCVs() {
+
+        String studentId = CurrentUser.getStudentId();
 
         return cvService.getCVs(studentId);
     }
@@ -66,7 +67,7 @@ public class CVController {
      * Lấy thông tin chi tiết của một CV.
      */
     @GetMapping("/{cvId}")
-    public CVResponse getCV(
+    public CVDetailResponse getCV(
             @PathVariable UUID cvId) {
 
         return cvService.getCV(cvId);

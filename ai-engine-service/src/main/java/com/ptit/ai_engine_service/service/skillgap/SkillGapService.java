@@ -15,8 +15,13 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Service
 public class SkillGapService {
+
+    private static final Logger log = LoggerFactory.getLogger(SkillGapService.class);
 
     private static final double SEMANTIC_MATCH_THRESHOLD = 0.82;
 
@@ -53,20 +58,42 @@ public class SkillGapService {
             String structuredCv,
             String structuredJd) throws Exception {
 
+        long startTime = System.currentTimeMillis();
+
+        log.info("[SKILL-GAP] Starting skill gap analysis");
+
         JsonNode cv = objectMapper.readTree(structuredCv);
         JsonNode jd = objectMapper.readTree(structuredJd);
 
         JsonNode jdSkills = jd.path("skills");
+
+        log.info(
+                "[SKILL-GAP] JD skills count: {}",
+                jdSkills.isArray() ? jdSkills.size() : 0);
+
         Map<String, SkillCandidate> cvSkills = extractCVSkills(cv, jdSkills);
+
+        log.info(
+                "[SKILL-GAP] CV skill extraction completed: candidates={}",
+                cvSkills.size());
+
+        if (!jdSkills.isArray()) {
+            return new Result(List.of(), 0.0);
+        }
+
+        // Tạo embedding cho các skill duy nhất trước khi matching.
+        Map<String, float[]> skillEmbeddings = buildSkillEmbeddings(
+                jdSkills,
+                cvSkills);
+
+        log.info(
+                "[SKILL-GAP] Skill embedding preparation completed: uniqueEmbeddings={}",
+                skillEmbeddings.size());
 
         List<SkillGapResult> results = new ArrayList<>();
 
         double totalWeightedScore = 0.0;
         double totalWeight = 0.0;
-
-        if (!jdSkills.isArray()) {
-            return new Result(List.of(), 0.0);
-        }
 
         for (JsonNode jdSkill : jdSkills) {
 
@@ -86,7 +113,14 @@ public class SkillGapService {
             SkillGapResult gap = matchSkill(
                     skillName,
                     type,
-                    cvSkills);
+                    cvSkills,
+                    skillEmbeddings);
+
+            log.info(
+                    "[SKILL-GAP] Skill evaluated: type={}, status={}, score={}",
+                    type,
+                    gap.matchStatus(),
+                    gap.score());
 
             results.add(gap);
 
@@ -97,6 +131,12 @@ public class SkillGapService {
         double skillScore = totalWeight == 0.0
                 ? 0.0
                 : totalWeightedScore / totalWeight;
+
+        log.info(
+                "[SKILL-GAP] Skill gap analysis completed: totalSkills={}, skillScore={}, durationMs={}",
+                results.size(),
+                skillScore,
+                System.currentTimeMillis() - startTime);
 
         return new Result(
                 results,
@@ -114,7 +154,8 @@ public class SkillGapService {
     private SkillGapResult matchSkill(
             String jdSkill,
             SkillType type,
-            Map<String, SkillCandidate> cvSkills) {
+            Map<String, SkillCandidate> cvSkills,
+            Map<String, float[]> skillEmbeddings) {
 
         String normalizedJD = normalizeSkill(jdSkill);
 
@@ -133,12 +174,15 @@ public class SkillGapService {
             return unclear(jdSkill, type);
         }
 
+        log.debug("[SKILL-GAP] No exact match. Checking hierarchy...");
+
         // 2. Hierarchical matching
         for (SkillCandidate candidate : cvSkills.values()) {
 
             if (skillHierarchy.isPartialMatch(
                     normalizedJD,
                     candidate.normalizedName())) {
+
                 if (candidate.hasEvidence()) {
                     return new SkillGapResult(
                             jdSkill,
@@ -155,27 +199,47 @@ public class SkillGapService {
             }
         }
 
+        log.debug("[SKILL-GAP] No hierarchical match. Checking semantic similarity...");
+
         // 3. Semantic matching
         SkillCandidate bestCandidate = null;
         double bestSimilarity = -1.0;
 
+        float[] jdVector = skillEmbeddings.get(normalizedJD);
+
+        if (jdVector == null) {
+            throw new IllegalStateException(
+                    "JD skill embedding not found: " + jdSkill);
+        }
+
+        log.debug(
+                "[SKILL-GAP] Starting semantic matching: jdSkill={}",
+                jdSkill);
+
         for (SkillCandidate candidate : cvSkills.values()) {
 
-            try {
-                double similarity = similarityService.calculateCosineSimilarity(
-                        jdSkill,
-                        candidate.name());
+            float[] cvVector = skillEmbeddings.get(
+                    candidate.normalizedName());
 
-                if (similarity > bestSimilarity) {
-                    bestSimilarity = similarity;
-                    bestCandidate = candidate;
-                }
-
-            } catch (Exception exception) {
+            if (cvVector == null) {
                 throw new IllegalStateException(
-                        "Cannot calculate skill similarity between "
-                                + jdSkill + " and " + candidate.name(),
-                        exception);
+                        "CV skill embedding not found: " + candidate.name());
+            }
+
+            // Tính cosine từ vector đã có, không gọi Embedding API.
+            double similarity = similarityService.calculateCosineSimilarity(
+                    jdVector,
+                    cvVector);
+
+            log.debug(
+                    "[SKILL-GAP] Skill cosine comparison: jdSkill={}, cvSkill={}, similarity={}",
+                    jdSkill,
+                    candidate.name(),
+                    round(similarity));
+
+            if (similarity > bestSimilarity) {
+                bestSimilarity = similarity;
+                bestCandidate = candidate;
             }
         }
 
@@ -540,6 +604,97 @@ public class SkillGapService {
                 addSkill(skills, jdSkill, true, source);
             }
         }
+    }
+
+    /**
+     * Tạo embedding cho tất cả JD skills và CV candidates.
+     *
+     * Cache chỉ tồn tại trong một lần analyze(), không dùng cache toàn cục.
+     * Key là tên skill sau chuẩn hóa để tránh embedding trùng lặp.
+     */
+    private Map<String, float[]> buildSkillEmbeddings(
+            JsonNode jdSkills,
+            Map<String, SkillCandidate> cvSkills) {
+
+        Map<String, float[]> embeddings = new LinkedHashMap<>();
+
+        // 1. Embedding các CV candidates.
+        for (SkillCandidate candidate : cvSkills.values()) {
+
+            String key = candidate.normalizedName();
+
+            if (embeddings.containsKey(key)) {
+                continue;
+            }
+
+            try {
+                long startTime = System.currentTimeMillis();
+
+                float[] vector = similarityService.embedSkill(candidate.name());
+
+                embeddings.put(key, vector);
+
+                log.debug(
+                        "[SKILL-GAP] CV skill embedded: skill={}, dimensions={}, durationMs={}",
+                        candidate.name(),
+                        vector.length,
+                        System.currentTimeMillis() - startTime);
+
+            } catch (Exception exception) {
+
+                log.error(
+                        "[SKILL-GAP] Cannot embed CV skill: {}",
+                        candidate.name(),
+                        exception);
+
+                throw new IllegalStateException(
+                        "Cannot embed CV skill: " + candidate.name(),
+                        exception);
+            }
+        }
+
+        // 2. Embedding các JD skills.
+        for (JsonNode jdSkill : jdSkills) {
+
+            String skillName = jdSkill.path("name").asText("").trim();
+
+            if (skillName.isBlank()) {
+                continue;
+            }
+
+            String key = normalizeSkill(skillName);
+
+            if (embeddings.containsKey(key)) {
+                continue;
+            }
+
+            try {
+                long startTime = System.currentTimeMillis();
+
+                float[] vector = similarityService.embedSkill(skillName);
+
+                embeddings.put(key, vector);
+
+                log.debug(
+                        "[SKILL-GAP] JD skill embedded: skill={}, dimensions={}, durationMs={}",
+                        skillName,
+                        vector.length,
+                        System.currentTimeMillis() - startTime);
+
+            } catch (Exception exception) {
+
+                log.error(
+                        "[SKILL-GAP] Cannot embed JD skill: {}",
+                        skillName,
+                        exception);
+
+                throw new IllegalStateException(
+                        "Cannot embed JD skill: " + skillName,
+                        exception);
+            }
+        }
+
+        return embeddings;
     }
 
     // record class to hold the result of skill gap analysis

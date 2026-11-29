@@ -1,5 +1,6 @@
 package com.ptit.core_platform_service.service.impl;
 
+import com.ptit.core_platform_service.dto.cv.CVDetailResponse;
 import com.ptit.core_platform_service.dto.cv.CVResponse;
 import com.ptit.core_platform_service.entity.CV;
 import com.ptit.core_platform_service.entity.Student;
@@ -116,13 +117,12 @@ public class CVServiceImpl implements CVService {
          */
         @Override
         @Transactional(readOnly = true)
-        public List<CVResponse> getCVs(
-                        String studentId) {
+        public List<CVDetailResponse> getCVs(String studentId) {
 
                 return cvRepository
                                 .findByStudent_StudentId(studentId)
                                 .stream()
-                                .map(this::mapToResponse)
+                                .map(this::mapToDetailResponse)
                                 .toList();
         }
 
@@ -131,14 +131,13 @@ public class CVServiceImpl implements CVService {
          */
         @Override
         @Transactional(readOnly = true)
-        public CVResponse getCV(
-                        UUID cvId) {
+        public CVDetailResponse getCV(UUID cvId) {
 
                 CV cv = cvRepository
                                 .findById(cvId)
                                 .orElseThrow(() -> new RuntimeException("CV not found"));
 
-                return mapToResponse(cv);
+                return mapToDetailResponse(cv);
         }
 
         /**
@@ -248,6 +247,21 @@ public class CVServiceImpl implements CVService {
                 return new CVResponse(
                                 cv.getCvId(),
                                 cv.getStudent().getStudentId(),
+                                cv.getStatus(),
+                                cv.getCreatedAt(),
+                                cv.getUpdatedAt());
+        }
+
+        /**
+         * Chuyển CV entity sang CVDetailResponse.
+         * Không trả về thông tin Student.
+         */
+        private CVDetailResponse mapToDetailResponse(CV cv) {
+
+                return new CVDetailResponse(
+                                cv.getCvId(),
+                                cv.getRawText(),
+                                cv.getStructuredContent(),
                                 cv.getStatus(),
                                 cv.getCreatedAt(),
                                 cv.getUpdatedAt());
