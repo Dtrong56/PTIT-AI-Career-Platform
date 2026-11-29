@@ -1,7 +1,7 @@
 
 import { useState } from 'react'
 
-function CVUploadForm({ onSubmit, onCancel }) {
+function CVUploadForm({ onSubmit, onCancel, submitting = false }) {
     const [file, setFile] = useState(null)
     const [error, setError] = useState('')
 
@@ -9,18 +9,45 @@ function CVUploadForm({ onSubmit, onCancel }) {
         const selectedFile = event.target.files?.[0]
 
         setError('')
-        setFile(selectedFile || null)
+
+        if (!selectedFile) {
+            setFile(null)
+            return
+        }
+
+        const allowedExtensions = ['pdf', 'doc', 'docx']
+        const extension = selectedFile.name
+            .split('.')
+            .pop()
+            .toLowerCase()
+
+        if (!allowedExtensions.includes(extension)) {
+            setError('Chỉ hỗ trợ file PDF, DOC hoặc DOCX.')
+            setFile(null)
+            event.target.value = ''
+            return
+        }
+
+        setFile(selectedFile)
     }
 
-    const handleSubmit = (event) => {
+    const handleSubmit = async (event) => {
         event.preventDefault()
+
+        if (submitting) return
 
         if (!file) {
             setError('Vui lòng chọn file CV trước khi tiếp tục.')
             return
         }
 
-        onSubmit(file)
+        setError('')
+
+        try {
+            await onSubmit(file)
+        } catch (err) {
+            setError(err.message || 'Không thể tải CV lên.')
+        }
     }
 
     const formatFileSize = (bytes) => {
@@ -50,6 +77,7 @@ function CVUploadForm({ onSubmit, onCancel }) {
                     <input
                         type="file"
                         accept=".pdf,.doc,.docx"
+                        disabled={submitting}
                         onChange={handleFileChange}
                     />
 
@@ -89,12 +117,16 @@ function CVUploadForm({ onSubmit, onCancel }) {
                             <strong title={file.name}>
                                 {file.name}
                             </strong>
-                            <span>{formatFileSize(file.size)}</span>
+
+                            <span>
+                                {formatFileSize(file.size)}
+                            </span>
                         </div>
 
                         <button
                             type="button"
                             className="cvjd-remove-file"
+                            disabled={submitting}
                             onClick={() => setFile(null)}
                             aria-label="Xóa file đã chọn"
                         >
@@ -111,8 +143,8 @@ function CVUploadForm({ onSubmit, onCancel }) {
             <div className="cvjd-form-note">
                 <strong>Lưu ý</strong>
                 <p>
-                    File được chọn chỉ được lưu tạm trong giao diện.
-                    Chức năng tải lên máy chủ sẽ được tích hợp sau.
+                    Sau khi tải lên, CV sẽ được hệ thống xử lý
+                    và phân tích nội dung trước khi có thể sử dụng.
                 </p>
             </div>
 
@@ -121,6 +153,7 @@ function CVUploadForm({ onSubmit, onCancel }) {
                     type="button"
                     className="cvjd-form-cancel"
                     onClick={onCancel}
+                    disabled={submitting}
                 >
                     Quay lại
                 </button>
@@ -128,9 +161,9 @@ function CVUploadForm({ onSubmit, onCancel }) {
                 <button
                     type="submit"
                     className="cvjd-form-submit"
-                    disabled={!file}
+                    disabled={!file || submitting}
                 >
-                    Xác nhận
+                    {submitting ? 'Đang tải lên...' : 'Xác nhận'}
                 </button>
             </div>
         </form>

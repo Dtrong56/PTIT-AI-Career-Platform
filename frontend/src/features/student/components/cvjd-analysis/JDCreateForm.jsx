@@ -1,7 +1,7 @@
 
 import { useState } from 'react'
 
-function JDCreateForm({ onSubmit, onCancel }) {
+function JDCreateForm({ onSubmit, onCancel, submitting = false }) {
     const [formData, setFormData] = useState({
         title: '',
         company: '',
@@ -22,8 +22,10 @@ function JDCreateForm({ onSubmit, onCancel }) {
         setError('')
     }
 
-    const handleSubmit = (event) => {
+    const handleSubmit = async (event) => {
         event.preventDefault()
+
+        if (submitting) return
 
         if (
             !formData.title.trim() ||
@@ -34,13 +36,19 @@ function JDCreateForm({ onSubmit, onCancel }) {
             return
         }
 
-        onSubmit({
-            ...formData,
-            title: formData.title.trim(),
-            company: formData.company.trim(),
-            description: formData.description.trim(),
-            requirements: formData.requirements.trim(),
-        })
+        setError('')
+
+        try {
+            await onSubmit({
+                ...formData,
+                title: formData.title.trim(),
+                company: formData.company.trim(),
+                description: formData.description.trim(),
+                requirements: formData.requirements.trim(),
+            })
+        } catch (err) {
+            setError(err.message || 'Không thể tạo JD.')
+        }
     }
 
     return (
@@ -66,6 +74,7 @@ function JDCreateForm({ onSubmit, onCancel }) {
                         placeholder="Ví dụ: Frontend Developer"
                         value={formData.title}
                         onChange={handleChange}
+                        disabled={submitting}
                     />
                 </div>
 
@@ -81,6 +90,7 @@ function JDCreateForm({ onSubmit, onCancel }) {
                         placeholder="Nhập tên công ty"
                         value={formData.company}
                         onChange={handleChange}
+                        disabled={submitting}
                     />
                 </div>
             </div>
@@ -97,6 +107,7 @@ function JDCreateForm({ onSubmit, onCancel }) {
                     placeholder="Nhập nội dung mô tả công việc..."
                     value={formData.description}
                     onChange={handleChange}
+                    disabled={submitting}
                 />
             </div>
 
@@ -112,6 +123,7 @@ function JDCreateForm({ onSubmit, onCancel }) {
                     placeholder="Nhập các yêu cầu về kỹ năng, kinh nghiệm, kiến thức..."
                     value={formData.requirements}
                     onChange={handleChange}
+                    disabled={submitting}
                 />
             </div>
 
@@ -122,8 +134,8 @@ function JDCreateForm({ onSubmit, onCancel }) {
             <div className="cvjd-form-note">
                 <strong>Lưu ý</strong>
                 <p>
-                    JD sẽ được thêm vào danh sách ở trạng thái chờ xử lý.
-                    Chức năng lưu và preprocessing sẽ được tích hợp sau.
+                    JD sẽ được lưu vào hệ thống và chuyển qua
+                    quy trình preprocessing trước khi có thể sử dụng.
                 </p>
             </div>
 
@@ -132,6 +144,7 @@ function JDCreateForm({ onSubmit, onCancel }) {
                     type="button"
                     className="cvjd-form-cancel"
                     onClick={onCancel}
+                    disabled={submitting}
                 >
                     Quay lại
                 </button>
@@ -139,8 +152,9 @@ function JDCreateForm({ onSubmit, onCancel }) {
                 <button
                     type="submit"
                     className="cvjd-form-submit"
+                    disabled={submitting}
                 >
-                    Tạo JD
+                    {submitting ? 'Đang tạo JD...' : 'Tạo JD'}
                 </button>
             </div>
         </form>

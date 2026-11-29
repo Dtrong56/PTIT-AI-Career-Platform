@@ -140,7 +140,7 @@ function StudentDashboardPage({ onLogout, accessToken }) {
         }
 
         if (activeMenu === 'analysis') {
-            return <CVJDAnalysisPage />
+            return <CVJDAnalysisPage accessToken={accessToken} />
         }
 
         return (

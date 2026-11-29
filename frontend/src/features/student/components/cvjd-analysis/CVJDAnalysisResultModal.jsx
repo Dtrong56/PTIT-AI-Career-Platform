@@ -1,55 +1,57 @@
 
-function CVJDAnalysisResultModal({ cv, jd, onClose }) {
-    // Dữ liệu minh họa giao diện, chưa phải kết quả AI thực tế.
-    const mockResult = {
-        matchScore: 78,
-        summary:
-            'CV có mức độ phù hợp khá tốt với vị trí tuyển dụng. Ứng viên có nền tảng kỹ thuật phù hợp, tuy nhiên vẫn còn một số kỹ năng và yêu cầu cần bổ sung.',
-        matchedSkills: [
-            {
-                name: 'JavaScript',
-                level: 'Tốt',
-                description: 'Có kinh nghiệm và thể hiện rõ trong CV.',
-            },
-            {
-                name: 'ReactJS',
-                level: 'Tốt',
-                description: 'Có đề cập đến công nghệ trong các dự án.',
-            },
-            {
-                name: 'HTML / CSS',
-                level: 'Tốt',
-                description: 'Đáp ứng các yêu cầu frontend cơ bản.',
-            },
-        ],
-        missingSkills: [
-            {
-                name: 'TypeScript',
-                description: 'Chưa thể hiện rõ kinh nghiệm sử dụng.',
-            },
-            {
-                name: 'Unit Testing',
-                description: 'CV chưa đề cập đến kỹ năng kiểm thử.',
-            },
-        ],
-        strengths: [
-            'Có nền tảng kiến thức phù hợp với vị trí ứng tuyển.',
-            'Có các dự án liên quan đến phát triển giao diện web.',
-            'CV trình bày được các công nghệ đã sử dụng.',
-        ],
-        improvements: [
-            'Bổ sung kinh nghiệm hoặc dự án sử dụng TypeScript nếu có.',
-            'Làm rõ vai trò và kết quả đạt được trong từng dự án.',
-            'Bổ sung thông tin về kiểm thử phần mềm nếu có kinh nghiệm.',
-        ],
-    }
+function CVJDAnalysisResultModal({ cv, jd, analysis, onClose }) {
+    const matchScore = analysis?.matchScore ?? 0
+    const semanticScore = analysis?.semanticScore ?? 0
+    const skillScore = analysis?.skillScore ?? 0
+
+    const skillGaps = analysis?.skillGaps ?? []
+
+    // Điều chỉnh các giá trị này theo enum MatchStatus thực tế của backend.
+    const matchedSkills = skillGaps.filter(
+            (skill) => skill.matchStatus === 'MATCHED'
+        )
+
+        const improvementSkills = skillGaps.filter(
+            (skill) =>
+                skill.matchStatus === 'PARTIAL' ||
+                skill.matchStatus === 'MISSING'
+        )
+
+        const unclearSkills = skillGaps.filter(
+            (skill) => skill.matchStatus === 'UNCLEAR'
+        )
 
     const scoreLevel =
-        mockResult.matchScore >= 80
+        matchScore >= 80
             ? 'Cao'
-            : mockResult.matchScore >= 60
+            : matchScore >= 60
                 ? 'Khá'
                 : 'Thấp'
+
+    const formatScore = (score) => {
+        if (score === null || score === undefined) return '--'
+        return `${Number(score).toFixed(1)}%`
+    }
+
+    const getStatusLabel = (status) => {
+        const labels = {
+            MATCHED: 'Đã đáp ứng',
+            PARTIAL: 'Đáp ứng một phần',
+            MISSING: 'Chưa đáp ứng',
+            UNCLEAR: 'Chưa đủ thông tin',
+        }
+
+        return labels[status] || 'Chưa xác định'
+    }
+
+    const getSkillTypeLabel = (type) => {
+        const labels = {
+            REQUIRED: 'Bắt buộc',
+            PREFERRED: 'Ưu tiên',
+        }
+
+        return labels[type] || 'Chưa phân loại'
+    }
 
     return (
         <div
@@ -97,25 +99,27 @@ function CVJDAnalysisResultModal({ cv, jd, onClose }) {
                 <div className="cvjd-result-context">
                     <div>
                         <span>CV được phân tích</span>
-                        <strong title={cv?.name}>
-                            {cv?.name || 'CV đã chọn'}
+                        <strong title={cv?.cvId}>
+                            CV - {cv?.cvId?.slice(0, 8) || 'Đã chọn'}
                         </strong>
                     </div>
 
                     <div>
                         <span>Vị trí tuyển dụng</span>
-                        <strong title={jd?.name}>
-                            {jd?.name || 'JD đã chọn'}
+                        <strong title={jd?.jdPosition || jd?.title}>
+                            {jd?.jdPosition || jd?.title || 'JD đã chọn'}
                         </strong>
                     </div>
                 </div>
 
                 <div className="cvjd-result-body">
-                    {/* Score */}
+                    {/* Overall score */}
                     <section className="cvjd-result-score-section">
                         <div className="cvjd-score-circle">
                             <div>
-                                <strong>{mockResult.matchScore}%</strong>
+                                <strong>
+                                    {formatScore(matchScore)}
+                                </strong>
                                 <span>Match Score</span>
                             </div>
                         </div>
@@ -125,9 +129,62 @@ function CVJDAnalysisResultModal({ cv, jd, onClose }) {
                                 Mức độ phù hợp: {scoreLevel}
                             </span>
 
-                            <h3>CV đáp ứng khá tốt yêu cầu công việc</h3>
+                            <h3>
+                                Kết quả đánh giá mức độ tương thích
+                            </h3>
 
-                            <p>{mockResult.summary}</p>
+                            <p>
+                                Điểm số được tính toán từ kết quả
+                                phân tích ngữ nghĩa và mức độ đáp ứng
+                                kỹ năng giữa CV và JD.
+                            </p>
+                        </div>
+                    </section>
+
+                    {/* Component scores */}
+                    <section className="cvjd-result-section">
+                        <div className="cvjd-result-section-heading">
+                            <div>
+                                <h3>Điểm thành phần</h3>
+                                <p>
+                                    Các chỉ số được trả về từ hệ thống
+                                    phân tích.
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="cvjd-skill-grid">
+                            <div className="cvjd-skill-card matched">
+                                <div className="cvjd-skill-card-heading">
+                                    <h4>Semantic Score</h4>
+                                </div>
+
+                                <div className="cvjd-skill-item">
+                                    <strong>
+                                        {formatScore(semanticScore)}
+                                    </strong>
+                                    <p>
+                                        Mức độ tương đồng về ngữ nghĩa
+                                        giữa CV và JD.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div className="cvjd-skill-card missing">
+                                <div className="cvjd-skill-card-heading">
+                                    <h4>Skill Score</h4>
+                                </div>
+
+                                <div className="cvjd-skill-item">
+                                    <strong>
+                                        {formatScore(skillScore)}
+                                    </strong>
+                                    <p>
+                                        Mức độ đáp ứng các kỹ năng
+                                        được yêu cầu.
+                                    </p>
+                                </div>
+                            </div>
                         </div>
                     </section>
 
@@ -137,106 +194,174 @@ function CVJDAnalysisResultModal({ cv, jd, onClose }) {
                             <div>
                                 <h3>Phân tích kỹ năng</h3>
                                 <p>
-                                    So sánh kỹ năng trong CV với yêu cầu JD.
+                                    Kết quả đối chiếu từng kỹ năng
+                                    giữa CV và JD.
                                 </p>
                             </div>
                         </div>
 
-                        <div className="cvjd-skill-grid">
-                            <div className="cvjd-skill-card matched">
-                                <div className="cvjd-skill-card-heading">
-                                    <h4>Kỹ năng phù hợp</h4>
-                                    <span>
-                                        {mockResult.matchedSkills.length}
-                                    </span>
+                        {skillGaps.length === 0 ? (
+                            <p>
+                                Không có dữ liệu phân tích kỹ năng.
+                            </p>
+                        ) : (
+                            <div className="cvjd-skill-grid">
+                                {/* Matched skills */}
+                                <div className="cvjd-skill-card matched">
+                                    <div className="cvjd-skill-card-heading">
+                                        <h4>Kỹ năng phù hợp</h4>
+                                        <span>
+                                            {matchedSkills.length}
+                                        </span>
+                                    </div>
+
+                                    {matchedSkills.length === 0 ? (
+                                        <p>
+                                            Chưa có kỹ năng được xác định
+                                            là phù hợp.
+                                        </p>
+                                    ) : (
+                                        matchedSkills.map((skill) => (
+                                            <div
+                                                className="cvjd-skill-item"
+                                                key={skill.skillGapId}
+                                            >
+                                                <div>
+                                                    <strong>
+                                                        {skill.skillName}
+                                                    </strong>
+                                                    <span>{getSkillTypeLabel(skill.type)}</span>
+
+                                                    <span>
+                                                        {getStatusLabel(
+                                                            skill.matchStatus
+                                                        )}
+                                                    </span>
+                                                </div>
+
+                                                {skill.score !== null &&
+                                                    skill.score !== undefined && (
+                                                        <p>
+                                                            Điểm: {formatScore(skill.score)}
+                                                        </p>
+                                                    )}
+
+                                                {skill.evidence && (
+                                                    <p>
+                                                        Minh chứng: {skill.evidence}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        ))
+                                    )}
                                 </div>
 
-                                {mockResult.matchedSkills.map((skill) => (
-                                    <div
-                                        className="cvjd-skill-item"
-                                        key={skill.name}
-                                    >
-                                        <div>
-                                            <strong>{skill.name}</strong>
-                                            <span>{skill.level}</span>
-                                        </div>
-
-                                        <p>{skill.description}</p>
+                                {/* Skills needing improvement */}
+                                <div className="cvjd-skill-card missing">
+                                    <div className="cvjd-skill-card-heading">
+                                        <h4>Kỹ năng cần cải thiện</h4>
+                                        <span>
+                                            {missingSkills.length}
+                                        </span>
                                     </div>
-                                ))}
-                            </div>
 
-                            <div className="cvjd-skill-card missing">
-                                <div className="cvjd-skill-card-heading">
-                                    <h4>Kỹ năng cần bổ sung</h4>
-                                    <span>
-                                        {mockResult.missingSkills.length}
-                                    </span>
+                                    {missingSkills.length === 0 ? (
+                                        <p>
+                                            Không có kỹ năng nào được
+                                            đánh dấu chưa đáp ứng.
+                                        </p>
+                                    ) : (
+                                        missingSkills.map((skill) => (
+                                            <div
+                                                className="cvjd-skill-item"
+                                                key={skill.skillGapId}
+                                            >
+                                                <div>
+                                                    <strong>{skill.skillName}</strong>
+                                                    <span>
+                                                        {getStatusLabel(skill.matchStatus)}
+                                                        {' · '}
+                                                        {getSkillTypeLabel(skill.type)}
+                                                    </span>
+                                                </div>
+
+                                                {skill.score !== null &&
+                                                    skill.score !== undefined && (
+                                                        <p>
+                                                            Điểm: {formatScore(skill.score)}
+                                                        </p>
+                                                    )}
+
+                                                {skill.evidence && (
+                                                    <p>
+                                                        Minh chứng: {skill.evidence}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        ))
+                                    )}
                                 </div>
 
-                                {mockResult.missingSkills.map((skill) => (
-                                    <div
-                                        className="cvjd-skill-item"
-                                        key={skill.name}
-                                    >
-                                        <div>
-                                            <strong>{skill.name}</strong>
+                                {unclearSkills.length > 0 && (
+                                    <div className="cvjd-skill-card">
+                                        <div className="cvjd-skill-card-heading">
+                                            <h4>Chưa đủ thông tin đánh giá</h4>
+                                            <span>{unclearSkills.length}</span>
                                         </div>
 
-                                        <p>{skill.description}</p>
+                                        {unclearSkills.map((skill) => (
+                                            <div
+                                                className="cvjd-skill-item"
+                                                key={skill.skillGapId}
+                                            >
+                                                <div>
+                                                    <strong>{skill.skillName}</strong>
+                                                    <span>
+                                                        {getSkillTypeLabel(skill.type)}
+                                                    </span>
+                                                </div>
+
+                                                <p>
+                                                    {getStatusLabel(skill.matchStatus)}
+                                                </p>
+
+                                                {skill.evidence && (
+                                                    <p>Minh chứng: {skill.evidence}</p>
+                                                )}
+                                            </div>
+                                        ))}
                                     </div>
-                                ))}
+                                )}
                             </div>
-                        </div>
+                        )}
                     </section>
 
-                    {/* Strengths */}
+                    {/* Analysis metadata */}
                     <section className="cvjd-result-section">
                         <div className="cvjd-result-section-heading">
                             <div>
-                                <h3>Điểm mạnh của CV</h3>
-                                <p>
-                                    Những nội dung đang đáp ứng tốt yêu cầu
-                                    tuyển dụng.
-                                </p>
+                                <h3>Thông tin phân tích</h3>
                             </div>
                         </div>
 
-                        <ul className="cvjd-result-list strengths">
-                            {mockResult.strengths.map((item, index) => (
-                                <li key={index}>
-                                    <span>✓</span>
-                                    {item}
-                                </li>
-                            ))}
-                        </ul>
-                    </section>
-
-                    {/* Improvements */}
-                    <section className="cvjd-result-section">
-                        <div className="cvjd-result-section-heading">
-                            <div>
-                                <h3>Đề xuất cải thiện</h3>
+                        <div className="cvjd-skill-item">
+                            <p>
+                                Mã phân tích: {analysis.analysisId}
+                            </p>
+                            <p>
+                                Trạng thái: {analysis.status}
+                            </p>
+                            {analysis.completedAt && (
                                 <p>
-                                    Một số gợi ý giúp hồ sơ thể hiện năng lực
-                                    rõ ràng hơn.
+                                    Hoàn thành: {analysis.completedAt}
                                 </p>
-                            </div>
+                            )}
                         </div>
-
-                        <ul className="cvjd-result-list improvements">
-                            {mockResult.improvements.map((item, index) => (
-                                <li key={index}>
-                                    <span>{index + 1}</span>
-                                    {item}
-                                </li>
-                            ))}
-                        </ul>
                     </section>
 
                     <div className="cvjd-result-disclaimer">
-                        Đây là kết quả minh họa phục vụ kiểm thử giao diện,
-                        không phải kết quả phân tích thực tế từ hệ thống AI.
+                        Kết quả được hiển thị dựa trên dữ liệu trả về
+                        từ hệ thống phân tích CV-JD.
                     </div>
                 </div>
 
