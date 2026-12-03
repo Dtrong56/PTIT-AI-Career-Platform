@@ -4,22 +4,28 @@ function CVJDAnalysisResultModal({ cv, jd, analysis, onClose }) {
     const semanticScore = analysis?.semanticScore ?? 0
     const skillScore = analysis?.skillScore ?? 0
 
-    const skillGaps = analysis?.skillGaps ?? []
+    const skillGaps = analysis?.skillGaps || []
 
-    // Điều chỉnh các giá trị này theo enum MatchStatus thực tế của backend.
     const matchedSkills = skillGaps.filter(
-            (skill) => skill.matchStatus === 'MATCHED'
-        )
+        (skill) => skill.matchStatus === 'MATCHED'
+    )
 
-        const improvementSkills = skillGaps.filter(
-            (skill) =>
-                skill.matchStatus === 'PARTIAL' ||
-                skill.matchStatus === 'MISSING'
-        )
+    const partialSkills = skillGaps.filter(
+        (skill) => skill.matchStatus === 'PARTIAL'
+    )
 
-        const unclearSkills = skillGaps.filter(
-            (skill) => skill.matchStatus === 'UNCLEAR'
-        )
+    const missingSkills = skillGaps.filter(
+        (skill) => skill.matchStatus === 'MISSING'
+    )
+
+    const unclearSkills = skillGaps.filter(
+        (skill) => skill.matchStatus === 'UNCLEAR'
+    )
+
+    const improvementSkills = [
+        ...partialSkills,
+        ...missingSkills,
+    ]
 
     const scoreLevel =
         matchScore >= 80
@@ -260,24 +266,22 @@ function CVJDAnalysisResultModal({ cv, jd, analysis, onClose }) {
                                 <div className="cvjd-skill-card missing">
                                     <div className="cvjd-skill-card-heading">
                                         <h4>Kỹ năng cần cải thiện</h4>
-                                        <span>
-                                            {missingSkills.length}
-                                        </span>
+                                        <span>{improvementSkills.length}</span>
                                     </div>
 
-                                    {missingSkills.length === 0 ? (
+                                    {improvementSkills.length === 0 ? (
                                         <p>
-                                            Không có kỹ năng nào được
-                                            đánh dấu chưa đáp ứng.
+                                            Không có kỹ năng nào được đánh dấu cần cải thiện.
                                         </p>
                                     ) : (
-                                        missingSkills.map((skill) => (
+                                        improvementSkills.map((skill) => (
                                             <div
                                                 className="cvjd-skill-item"
                                                 key={skill.skillGapId}
                                             >
                                                 <div>
                                                     <strong>{skill.skillName}</strong>
+
                                                     <span>
                                                         {getStatusLabel(skill.matchStatus)}
                                                         {' · '}
@@ -346,10 +350,10 @@ function CVJDAnalysisResultModal({ cv, jd, analysis, onClose }) {
 
                         <div className="cvjd-skill-item">
                             <p>
-                                Mã phân tích: {analysis.analysisId}
+                                Mã phân tích: {analysis?.analysisId || '--'}
                             </p>
                             <p>
-                                Trạng thái: {analysis.status}
+                                Trạng thái: {analysis?.status || '--'}
                             </p>
                             {analysis.completedAt && (
                                 <p>

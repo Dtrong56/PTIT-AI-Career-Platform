@@ -3,8 +3,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import CVUploadForm from './CVUploadForm'
 import JDCreateForm from './JDCreateForm'
 
-import { getCVs, uploadCV } from '../services/cvService'
-import { getJDs, createJD } from '../services/jdService'
+import { getCVs, uploadCV } from '../../services/cvService'
+import { getJDs, createJD } from '../../services/jdService'
 
 const statusConfig = {
     COMPLETED: {
@@ -42,15 +42,6 @@ const getCVName = (cv) => {
     return `CV-${cv.cvId?.slice(0, 8) || 'UNKNOWN'}`
 }
 
-// Backend JD không có trường company riêng.
-// Công ty được lưu trong rawContent.
-const getJDCompany = (jd) => {
-    const rawContent = jd.rawContent || ''
-    const match = rawContent.match(/Công ty:\s*(.+)/i)
-
-    return match?.[1]?.trim() || 'Chưa cập nhật'
-}
-
 function CVJDSelectionModal({
     type,
     accessToken,
@@ -83,13 +74,23 @@ function CVJDSelectionModal({
             if (isCV) {
                 const response = await getCVs(accessToken)
 
+                console.log('========== CV DETAILS ==========')
+                console.log('CV API response:', response)
+                console.table(response)
+
                 setCvs(Array.isArray(response) ? response : [])
             } else {
                 const response = await getJDs(accessToken)
 
+                console.log('========== JD DETAILS ==========')
+                console.log('JD API response:', response)
+                console.table(response)
+
                 setJds(Array.isArray(response) ? response : [])
             }
         } catch (err) {
+            console.error('Load CV/JD error:', err)
+
             setError(
                 err.message || 'Không thể tải danh sách dữ liệu.'
             )
@@ -108,6 +109,12 @@ function CVJDSelectionModal({
                 const response = isCV
                     ? await getCVs(accessToken)
                     : await getJDs(accessToken)
+
+                console.log(
+                    isCV ? '========== CV DETAILS ==========' : '========== JD DETAILS =========='
+                )
+                console.log('API response:', response)
+                console.table(response)
 
                 if (!isMounted) return
 
@@ -167,17 +174,18 @@ function CVJDSelectionModal({
 
         return data.filter((item) => {
             if (isCV) {
-                return getCVName(item)
-                    .toLowerCase()
-                    .includes(keyword)
+                return item.cvId?.toLowerCase().includes(keyword)
             }
 
-            const name = item.jdPosition || item.title || ''
-            const company = getJDCompany(item)
-
-            return `${name} ${company}`
-                .toLowerCase()
-                .includes(keyword)
+            return [
+                item.jdId,
+                item.title,
+                item.jdPosition,
+            ]
+                .filter(Boolean)
+                .some((value) =>
+                    value.toLowerCase().includes(keyword)
+                )
         })
     }, [data, searchTerm, isCV])
 
@@ -410,90 +418,69 @@ function CVJDSelectionModal({
                         )}
 
                         <div className="cvjd-table-wrapper">
-                            <table className="cvjd-table">
+                            <table className="cvjd-table">                                
                                 <thead>
                                     <tr>
-                                        <th>
-                                            {isCV
-                                                ? 'Mã CV'
-                                                : 'Vị trí tuyển dụng'}
-                                        </th>
-
-                                        <th>
-                                            {isCV
-                                                ? 'Loại hồ sơ'
-                                                : 'Công ty'}
-                                        </th>
-
-                                        <th>Ngày tạo</th>
-                                        <th>Trạng thái</th>
-                                        <th>Thao tác</th>
+                                        {isCV ? (
+                                            <>
+                                                <th>Mã CV</th>
+                                                <th>Ngày tạo</th>
+                                                <th>Cập nhật lần cuối</th>
+                                                <th>Trạng thái</th>
+                                                <th>Thao tác</th>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <th>Mã JD</th>
+                                                <th>Tiêu đề</th>
+                                                <th>Vị trí</th>
+                                                <th>Ngày tạo</th>
+                                                <th>Cập nhật lần cuối</th>
+                                                <th>Trạng thái</th>
+                                                <th>Thao tác</th>
+                                            </>
+                                        )}
                                     </tr>
                                 </thead>
 
                                 <tbody>
                                     {loading ? (
                                         <tr>
-                                            <td
-                                                colSpan="5"
-                                                className="cvjd-no-results"
-                                            >
+                                            <td colSpan={isCV ? 5 : 7} className="cvjd-no-results">
                                                 Đang tải dữ liệu...
                                             </td>
                                         </tr>
                                     ) : filteredData.length > 0 ? (
                                         filteredData.map((item) => {
-                                            const status =
-                                                statusConfig[item.status] || {
-                                                    label: item.status || 'Không xác định',
-                                                    className: 'pending',
-                                                }
+                                            const status = statusConfig[item.status] || {
+                                                label: item.status || 'Không xác định',
+                                                className: 'pending',
+                                            }
 
-                                            const isCompleted =
-                                                item.status === 'COMPLETED'
-
-                                            const itemName = isCV
-                                                ? getCVName(item)
-                                                : item.jdPosition || item.title || 'JD chưa có tiêu đề'
-
-                                            const description = isCV
-                                                ? 'CV đã tải lên'
-                                                : getJDCompany(item)
-
-                                            const itemId = isCV
-                                                ? item.cvId
-                                                : item.jdId
+                                            const isCompleted = item.status === 'COMPLETED'
 
                                             return (
-                                                <tr key={itemId}>
+                                                <tr key={isCV ? item.cvId : item.jdId}>
                                                     <td>
-                                                        <div className="cvjd-table-name">
-                                                            <span
-                                                                className={`cvjd-table-file-icon ${
-                                                                    isCV
-                                                                        ? 'cv'
-                                                                        : 'jd'
-                                                                }`}
-                                                            >
-                                                                {isCV ? 'PDF' : 'JD'}
-                                                            </span>
-
-                                                            <strong title={itemName}>
-                                                                {itemName}
-                                                            </strong>
-                                                        </div>
+                                                        <strong>
+                                                            {isCV
+                                                                ? `CV-${item.cvId?.slice(0, 8)}`
+                                                                : `JD-${item.jdId?.slice(0, 8)}`}
+                                                        </strong>
                                                     </td>
 
-                                                    <td>{description}</td>
+                                                    {!isCV && (
+                                                        <>
+                                                            <td>{item.title || '--'}</td>
+                                                            <td>{item.jdPosition || '--'}</td>
+                                                        </>
+                                                    )}
+
+                                                    <td>{formatDate(item.createdAt)}</td>
+                                                    <td>{formatDate(item.updatedAt)}</td>
 
                                                     <td>
-                                                        {formatDate(item.createdAt)}
-                                                    </td>
-
-                                                    <td>
-                                                        <span
-                                                            className={`cvjd-status-badge ${status.className}`}
-                                                        >
+                                                        <span className={`cvjd-status-badge ${status.className}`}>
                                                             {status.label}
                                                         </span>
                                                     </td>
@@ -503,11 +490,9 @@ function CVJDSelectionModal({
                                                             type="button"
                                                             className="cvjd-row-select-button"
                                                             disabled={!isCompleted}
-                                                            onClick={() =>
-                                                                handleSelect(item)
-                                                            }
+                                                            onClick={() => handleSelect(item)}
                                                         >
-                                                            Chọn
+                                                            {isCompleted ? 'Chọn' : 'Chưa sẵn sàng'}
                                                         </button>
                                                     </td>
                                                 </tr>
@@ -515,10 +500,7 @@ function CVJDSelectionModal({
                                         })
                                     ) : (
                                         <tr>
-                                            <td
-                                                colSpan="5"
-                                                className="cvjd-no-results"
-                                            >
+                                            <td colSpan={isCV ? 5 : 7} className="cvjd-no-results">
                                                 {searchTerm
                                                     ? 'Không tìm thấy dữ liệu phù hợp.'
                                                     : 'Chưa có dữ liệu. Hãy thêm mới để bắt đầu.'}
@@ -526,6 +508,7 @@ function CVJDSelectionModal({
                                         </tr>
                                     )}
                                 </tbody>
+
                             </table>
                         </div>
 
