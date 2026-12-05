@@ -66,3 +66,32 @@ export async function getAnalysis(accessToken, analysisId) {
 
     return data
 }
+export async function getAnalyses(accessToken) {
+    if (!accessToken) {
+        throw new Error(
+            'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.'
+        )
+    }
+
+    const response = await fetch(
+        `${API_BASE_URL}/api/core/analyses`,
+        {
+            method: 'GET',
+            headers: {
+                Authorization: `Bearer ${accessToken}`,
+            },
+        }
+    )
+
+    const data = await response.json().catch(() => null)
+
+    if (!response.ok) {
+        const error = new Error(
+            data?.message || 'Không thể tải lịch sử phân tích.'
+        )
+        error.status = response.status
+        throw error
+    }
+
+    return Array.isArray(data) ? data : []
+}

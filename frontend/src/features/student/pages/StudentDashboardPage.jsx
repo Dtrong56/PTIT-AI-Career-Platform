@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import '../../../styles/dashboard.css'
 import CVJDAnalysisPage from './CVJDAnalysisPage'
 import StudentOverviewPage from './StudentOverviewPage'
+import AnalysisHistoryPage from './AnalysisHistoryPage'
 
 import { getStudentDashboard } from '../services/studentDashboardService'
 
@@ -141,6 +142,10 @@ function StudentDashboardPage({ onLogout, accessToken }) {
 
         if (activeMenu === 'analysis') {
             return <CVJDAnalysisPage accessToken={accessToken} />
+        }
+
+        if (activeMenu === 'history') {
+            return <AnalysisHistoryPage accessToken={accessToken} />
         }
 
         return (

@@ -1,6 +1,7 @@
 package com.ptit.core_platform_service.entity;
 
 import com.ptit.core_platform_service.entity.enums.MatchStatus;
+import com.ptit.core_platform_service.entity.enums.RequirementOperator;
 import com.ptit.core_platform_service.entity.enums.SkillType;
 import jakarta.persistence.*;
 import lombok.*;
@@ -39,4 +40,11 @@ public class SkillGap {
 
     @Column(columnDefinition = "TEXT")
     private String evidence;
+
+    @Column(name = "requirement_group")
+    private String requirementGroup;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "requirement_operator")
+    private RequirementOperator requirementOperator;
 }
