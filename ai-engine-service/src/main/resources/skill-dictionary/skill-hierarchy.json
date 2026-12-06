@@ -1,0 +1,233 @@
+
+{
+  "spring boot": [
+    "spring framework"
+  ],
+  "spring cloud": [
+    "spring framework",
+    "spring boot"
+  ],
+  "spring security": [
+    "spring framework"
+  ],
+  "spring data jpa": [
+    "jpa",
+    "hibernate"
+  ],
+  "spring data": [
+    "spring framework"
+  ],
+  "hibernate": [
+    "jpa"
+  ],
+
+  "typescript": [
+    "javascript"
+  ],
+  "next.js": [
+    "react"
+  ],
+  "react native": [
+    "react"
+  ],
+  "nuxt.js": [
+    "vue.js"
+  ],
+  "vuex": [
+    "vue.js"
+  ],
+  "pinia": [
+    "vue.js"
+  ],
+  "redux toolkit": [
+    "redux"
+  ],
+  "react query": [
+    "react"
+  ],
+  "tanstack query": [
+    "react"
+  ],
+  "jquery": [
+    "javascript"
+  ],
+
+  "express.js": [
+    "node.js"
+  ],
+  "nestjs": [
+    "node.js",
+    "express.js"
+  ],
+  "koa.js": [
+    "node.js"
+  ],
+  "fastify": [
+    "node.js"
+  ],
+  "asp.net core": [
+    "asp.net mvc"
+  ],
+  "entity framework core": [
+    "entity framework"
+  ],
+  "blazor": [
+    "asp.net core"
+  ],
+  "fastapi": [
+    "flask"
+  ],
+  "flask": [
+    "python"
+  ],
+  "django rest framework": [
+    "django"
+  ],
+  "laravel": [
+    "php"
+  ],
+  "symfony": [
+    "php"
+  ],
+  "codeigniter": [
+    "php"
+  ],
+  "ruby on rails": [
+    "ruby"
+  ],
+
+  "postgresql": [
+    "sql"
+  ],
+  "mysql": [
+    "sql"
+  ],
+  "mariadb": [
+    "mysql",
+    "sql"
+  ],
+  "microsoft sql server": [
+    "sql"
+  ],
+  "oracle database": [
+    "sql"
+  ],
+  "sqlite": [
+    "sql"
+  ],
+  "mongodb": [
+    "mongoose"
+  ],
+  "redis cluster": [
+    "redis"
+  ],
+  "elasticsearch": [
+    "opensearch"
+  ],
+
+  "docker compose": [
+    "docker"
+  ],
+  "kubernetes": [
+    "openshift"
+  ],
+  "helm": [
+    "kubernetes"
+  ],
+  "terraform": [
+    "opentofu"
+  ],
+  "github actions": [
+    "ci/cd"
+  ],
+  "gitlab ci/cd": [
+    "ci/cd"
+  ],
+  "jenkins": [
+    "ci/cd"
+  ],
+  "ansible": [
+    "configuration management"
+  ],
+  "prometheus": [
+    "monitoring"
+  ],
+  "grafana": [
+    "monitoring"
+  ],
+
+  "pytorch": [
+    "deep learning"
+  ],
+  "tensorflow": [
+    "deep learning"
+  ],
+  "keras": [
+    "tensorflow"
+  ],
+  "scikit-learn": [
+    "machine learning"
+  ],
+  "xgboost": [
+    "machine learning"
+  ],
+  "lightgbm": [
+    "machine learning"
+  ],
+  "opencv": [
+    "computer vision"
+  ],
+  "yolo": [
+    "computer vision"
+  ],
+  "transformers": [
+    "natural language processing"
+  ],
+  "hugging face": [
+    "transformers"
+  ],
+  "langchain": [
+    "large language model"
+  ],
+  "llamaindex": [
+    "large language model"
+  ],
+
+  "junit 5": [
+    "junit"
+  ],
+  "mockito": [
+    "unit testing"
+  ],
+  "selenium webdriver": [
+    "selenium"
+  ],
+  "playwright": [
+    "end-to-end testing"
+  ],
+  "cypress": [
+    "end-to-end testing"
+  ],
+  "jest": [
+    "javascript testing"
+  ],
+  "vitest": [
+    "javascript testing"
+  ],
+
+  "apache kafka": [
+    "message queue"
+  ],
+  "rabbitmq": [
+    "message queue"
+  ],
+  "apache flink": [
+    "stream processing"
+  ],
+  "apache spark": [
+    "big data processing"
+  ],
+  "hadoop": [
+    "big data processing"
+  ]
+}

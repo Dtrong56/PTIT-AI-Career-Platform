@@ -25,7 +25,7 @@ public class SkillGapService {
     private static final Logger log = LoggerFactory.getLogger(SkillGapService.class);
 
     private static final double SEMANTIC_MATCH_THRESHOLD = 0.75;
-    private static final double SEMANTIC_STRONG_MATCH_THRESHOLD = 0.85;
+    // private static final double SEMANTIC_STRONG_MATCH_THRESHOLD = 0.85;
 
     private static final double REQUIRED_WEIGHT = 1.0;
     private static final double PREFERRED_WEIGHT = 0.5;
@@ -243,32 +243,49 @@ public class SkillGapService {
         log.debug("[SKILL-GAP] No exact match. Checking hierarchy...");
 
         // 2. Hierarchical matching
+        // 2. Hierarchical matching
+        SkillCandidate bestRelatedCandidate = null;
+
         for (SkillCandidate candidate : cvSkills.values()) {
 
-            if (skillHierarchy.isPartialMatch(
+            if (!skillHierarchy.isPartialMatch(
                     normalizedJD,
                     candidate.normalizedName())) {
+                continue;
+            }
 
-                if (candidate.hasEvidence()) {
-                    return new SkillGapResult(
-                            jdSkill,
-                            type,
-                            MatchStatus.PARTIAL,
-                            0.5,
-                            "CV demonstrates related skill: "
-                                    + candidate.name()
-                                    + ". Evidence: "
-                                    + candidate.evidenceSummary(),
-                            requirementGroup,
-                            requirementOperator);
-                }
+            if (candidate.hasEvidence()) {
+                bestRelatedCandidate = candidate;
+                break;
+            }
 
-                return unclear(
+            if (bestRelatedCandidate == null) {
+                bestRelatedCandidate = candidate;
+            }
+        }
+
+        if (bestRelatedCandidate != null) {
+
+            if (bestRelatedCandidate.hasEvidence()) {
+
+                return new SkillGapResult(
                         jdSkill,
                         type,
+                        MatchStatus.PARTIAL,
+                        0.5,
+                        "CV demonstrates related skill: "
+                                + bestRelatedCandidate.name()
+                                + ". Evidence: "
+                                + bestRelatedCandidate.evidenceSummary(),
                         requirementGroup,
                         requirementOperator);
             }
+
+            return unclear(
+                    jdSkill,
+                    type,
+                    requirementGroup,
+                    requirementOperator);
         }
 
         log.debug("[SKILL-GAP] No hierarchical match. Checking semantic similarity...");
