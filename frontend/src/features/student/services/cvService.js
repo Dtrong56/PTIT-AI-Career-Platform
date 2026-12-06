@@ -1,6 +1,9 @@
 
-const API_BASE_URL =
-    import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+// const API_BASE_URL =
+//     import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+
+// const API_BASE_URL =
+//     import.meta.env.VITE_API_BASE_URL || ''
 
 export async function getCVs(accessToken) {
     if (!accessToken) {
@@ -9,7 +12,7 @@ export async function getCVs(accessToken) {
         )
     }
 
-    const response = await fetch(`${API_BASE_URL}/api/core/cvs`, {
+    const response = await fetch(`/api/core/cvs`, {
         method: 'GET',
         headers: {
             Authorization: `Bearer ${accessToken}`,
@@ -39,7 +42,7 @@ export async function uploadCV(accessToken, file) {
     const formData = new FormData()
     formData.append('file', file)
 
-    const response = await fetch(`${API_BASE_URL}/api/core/cvs`, {
+    const response = await fetch(`/api/core/cvs`, {
         method: 'POST',
         headers: {
             Authorization: `Bearer ${accessToken}`,
