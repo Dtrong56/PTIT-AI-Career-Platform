@@ -1,13 +1,27 @@
-import { useState } from 'react'
+
+import { useEffect, useState } from 'react'
 import '../../../styles/cvjd-analysis.css'
+
 import CVJDSelectionModal from '../components/cvjd-analysis/CVJDSelectionModal'
 import CVJDAnalysisResultModal from '../components/cvjd-analysis/CVJDAnalysisResultModal'
 
-function CVJDAnalysisPage() {
+import {
+    createAnalysis,
+    getAnalysis,
+} from '../services/cvjdAnalysisService'
+
+function CVJDAnalysisPage({ accessToken }) {
     const [selectedCV, setSelectedCV] = useState(null)
     const [selectedJD, setSelectedJD] = useState(null)
+
     const [activeModal, setActiveModal] = useState(null)
     const [showResultModal, setShowResultModal] = useState(false)
+
+    const [analysisId, setAnalysisId] = useState(null)
+    const [analysis, setAnalysis] = useState(null)
+
+    const [analysisLoading, setAnalysisLoading] = useState(false)
+    const [analysisError, setAnalysisError] = useState('')
 
     const openSelectionModal = (type) => {
         setActiveModal(type)
@@ -17,14 +31,103 @@ function CVJDAnalysisPage() {
         setActiveModal(null)
     }
 
-    const handleAnalysis = () => {
-        if (!selectedCV || !selectedJD) {
+    // Tạo yêu cầu phân tích
+    const handleAnalysis = async () => {
+        if (!selectedCV || !selectedJD || analysisLoading) {
             return
         }
 
-        // Chỉ mở popup kết quả mẫu, chưa gọi API phân tích.
-        setShowResultModal(true)
+        try {
+            setAnalysisLoading(true)
+            setAnalysisError('')
+            setAnalysis(null)
+            setShowResultModal(false)
+
+            const data = await createAnalysis(
+                accessToken,
+                selectedCV.cvId,
+                selectedJD.jdId
+            )
+
+            setAnalysisId(data.analysisId)
+        } catch (err) {
+            setAnalysisError(
+                err.message || 'Không thể bắt đầu phân tích CV-JD.'
+            )
+            setAnalysisLoading(false)
+        }
     }
+
+    // Polling kết quả phân tích
+    useEffect(() => {
+        if (!analysisId) return
+
+        let isMounted = true
+        let timeoutId = null
+        let pollCount = 0
+
+        const MAX_POLLS = 48
+        const POLL_INTERVAL = 2500
+
+        const pollAnalysis = async () => {
+            try {
+                const data = await getAnalysis(accessToken, analysisId)
+
+                if (!isMounted) return
+
+                if (data.status === 'COMPLETED') {
+                    setAnalysis(data)
+                    setShowResultModal(true)
+                    setAnalysisLoading(false)
+                    setAnalysisId(null)
+                    return
+                }
+
+                if (data.status === 'FAILED') {
+                    setAnalysisError(
+                        'Phân tích CV-JD thất bại. Vui lòng thử lại.'
+                    )
+                    setAnalysisLoading(false)
+                    setAnalysisId(null)
+                    return
+                }
+
+                pollCount += 1
+
+                if (pollCount >= MAX_POLLS) {
+                    setAnalysisError(
+                        'Thời gian phân tích vượt quá giới hạn chờ. Vui lòng thử lại sau.'
+                    )
+                    setAnalysisLoading(false)
+                    setAnalysisId(null)
+                    return
+                }
+
+                timeoutId = setTimeout(
+                    pollAnalysis,
+                    POLL_INTERVAL
+                )
+            } catch (err) {
+                if (!isMounted) return
+
+                setAnalysisError(
+                    err.message || 'Không thể lấy kết quả phân tích.'
+                )
+                setAnalysisLoading(false)
+                setAnalysisId(null)
+            }
+        }
+
+        pollAnalysis()
+
+        return () => {
+            isMounted = false
+
+            if (timeoutId) {
+                clearTimeout(timeoutId)
+            }
+        }
+    }, [analysisId, accessToken])
 
     return (
         <div className="cvjd-page">
@@ -75,11 +178,13 @@ function CVJDAnalysisPage() {
                         {selectedCV ? (
                             <div className="cvjd-selected-file">
                                 <div className="cvjd-file-icon">
-                                    PDF
+                                    CV
                                 </div>
 
                                 <div className="cvjd-file-info">
-                                    <strong>{selectedCV.name}</strong>
+                                    <strong>
+                                        CV - {selectedCV.cvId?.slice(0, 8)}
+                                    </strong>
                                     <span>Đã chọn</span>
                                 </div>
 
@@ -110,6 +215,7 @@ function CVJDAnalysisPage() {
                             type="button"
                             className="cvjd-select-button"
                             onClick={() => openSelectionModal('cv')}
+                            disabled={analysisLoading}
                         >
                             <span>+</span>
                             {selectedCV ? 'Chọn CV khác' : 'Chọn CV'}
@@ -136,7 +242,9 @@ function CVJDAnalysisPage() {
                                 </div>
 
                                 <div className="cvjd-file-info">
-                                    <strong>{selectedJD.name}</strong>
+                                    <strong>
+                                        {selectedJD.jdPosition || selectedJD.title}
+                                    </strong>
                                     <span>Đã chọn</span>
                                 </div>
 
@@ -167,6 +275,7 @@ function CVJDAnalysisPage() {
                             type="button"
                             className="cvjd-select-button"
                             onClick={() => openSelectionModal('jd')}
+                            disabled={analysisLoading}
                         >
                             <span>+</span>
                             {selectedJD ? 'Chọn JD khác' : 'Chọn JD'}
@@ -183,10 +292,16 @@ function CVJDAnalysisPage() {
                     </div>
 
                     <div>
-                        <h3>Sẵn sàng phân tích?</h3>
+                        <h3>
+                            {analysisLoading
+                                ? 'Đang phân tích CV-JD...'
+                                : 'Sẵn sàng phân tích?'}
+                        </h3>
+
                         <p>
-                            Hệ thống sẽ đánh giá mức độ tương thích
-                            giữa CV và yêu cầu công việc.
+                            {analysisLoading
+                                ? 'Hệ thống AI đang đánh giá mức độ tương thích. Vui lòng chờ.'
+                                : 'Hệ thống sẽ đánh giá mức độ tương thích giữa CV và yêu cầu công việc.'}
                         </p>
                     </div>
                 </div>
@@ -194,19 +309,34 @@ function CVJDAnalysisPage() {
                 <button
                     type="button"
                     className="cvjd-analysis-button"
-                    disabled={!selectedCV || !selectedJD}
+                    disabled={
+                        !selectedCV ||
+                        !selectedJD ||
+                        analysisLoading
+                    }
                     onClick={handleAnalysis}
                 >
-                    Phân tích CV-JD
+                    {analysisLoading
+                        ? 'Đang xử lý...'
+                        : 'Phân tích CV-JD'}
+
                     <span>→</span>
                 </button>
             </section>
 
-            {/* Selection modal component */}
+            {/* Error message */}
+            {analysisError && (
+                <p className="dashboard-error">
+                    {analysisError}
+                </p>
+            )}
+
+            {/* Selection modal */}
             {activeModal && (
                 <CVJDSelectionModal
                     type={activeModal}
-                    onClose={() => setActiveModal(null)}
+                    accessToken={accessToken}
+                    onClose={closeModal}
                     onSelect={(item) => {
                         if (activeModal === 'cv') {
                             setSelectedCV(item)
@@ -219,11 +349,12 @@ function CVJDAnalysisPage() {
                 />
             )}
 
-            {/* Analysis result component */}
-            {showResultModal && (
+            {/* Analysis result modal */}
+            {showResultModal && analysis && (
                 <CVJDAnalysisResultModal
                     cv={selectedCV}
                     jd={selectedJD}
+                    analysis={analysis}
                     onClose={() => setShowResultModal(false)}
                 />
             )}

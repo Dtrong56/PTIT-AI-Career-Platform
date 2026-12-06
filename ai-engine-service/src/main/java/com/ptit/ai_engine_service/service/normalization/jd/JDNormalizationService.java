@@ -304,10 +304,48 @@ public class JDNormalizationService {
                 continue;
             }
 
+            String requirementGroup = normalizeText(skill.get("requirementGroup"));
+            String requirementOperator = normalizeText(skill.get("requirementOperator"));
+
+            if (requirementOperator != null) {
+                requirementOperator = requirementOperator.toUpperCase(Locale.ROOT);
+
+                if (!requirementOperator.equals("AND")
+                        && !requirementOperator.equals("OR")) {
+                    droppedCount++;
+                    log.warn(
+                            "Dropped JD skill '{}' (invalid requirementOperator: {})",
+                            extractedName,
+                            requirementOperator);
+                    continue;
+                }
+            }
+
+            // Validate relationship metadata
+            if (requirementOperator != null && requirementGroup == null) {
+                droppedCount++;
+                log.warn(
+                        "Dropped JD skill '{}' (requirementOperator requires requirementGroup)",
+                        extractedName);
+                continue;
+            }
+
             ObjectNode normalizedSkill = objectMapper.createObjectNode();
             normalizedSkill.put("name", normalized.name());
             normalizedSkill.put("type", type);
             normalizedSkill.put("category", normalized.category());
+
+            if (requirementGroup == null) {
+                normalizedSkill.putNull("requirementGroup");
+            } else {
+                normalizedSkill.put("requirementGroup", requirementGroup);
+            }
+
+            if (requirementOperator == null) {
+                normalizedSkill.putNull("requirementOperator");
+            } else {
+                normalizedSkill.put("requirementOperator", requirementOperator);
+            }
 
             result.add(normalizedSkill);
         }
@@ -390,6 +428,38 @@ public class JDNormalizationService {
                     || skill.path("category").asText().isBlank()) {
                 throw new IllegalStateException(
                         "Invalid JD skill category for: " + skill.path("name").asText());
+            }
+
+            JsonNode requirementGroup = skill.get("requirementGroup");
+            JsonNode requirementOperator = skill.get("requirementOperator");
+
+            if (requirementGroup == null
+                    || (!requirementGroup.isNull() && !requirementGroup.isTextual())) {
+                throw new IllegalStateException(
+                        "Invalid requirementGroup for: " + skill.path("name").asText());
+            }
+
+            if (requirementOperator == null
+                    || (!requirementOperator.isNull()
+                            && !requirementOperator.isTextual())) {
+                throw new IllegalStateException(
+                        "Invalid requirementOperator for: " + skill.path("name").asText());
+            }
+
+            if (requirementOperator != null && requirementOperator.isTextual()) {
+                String operator = requirementOperator.asText();
+
+                if (!operator.equals("AND") && !operator.equals("OR")) {
+                    throw new IllegalStateException(
+                            "Invalid requirementOperator for: " + skill.path("name").asText());
+                }
+
+                if (operator.equals("OR")
+                        && (requirementGroup == null || requirementGroup.isNull()
+                                || requirementGroup.asText().isBlank())) {
+                    throw new IllegalStateException(
+                            "OR skill must have a requirementGroup: " + skill.path("name").asText());
+                }
             }
         }
     }

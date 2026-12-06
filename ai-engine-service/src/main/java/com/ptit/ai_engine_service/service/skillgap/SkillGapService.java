@@ -3,6 +3,7 @@ package com.ptit.ai_engine_service.service.skillgap;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.ptit.ai_engine_service.dto.enums.MatchStatus;
+import com.ptit.ai_engine_service.dto.enums.RequirementOperator;
 import com.ptit.ai_engine_service.dto.enums.SkillType;
 import com.ptit.ai_engine_service.dto.response.SkillGapResult;
 import com.ptit.ai_engine_service.service.normalization.skill.SkillNormalizationService;
@@ -23,7 +24,8 @@ public class SkillGapService {
 
     private static final Logger log = LoggerFactory.getLogger(SkillGapService.class);
 
-    private static final double SEMANTIC_MATCH_THRESHOLD = 0.82;
+    private static final double SEMANTIC_MATCH_THRESHOLD = 0.75;
+    private static final double SEMANTIC_STRONG_MATCH_THRESHOLD = 0.85;
 
     private static final double REQUIRED_WEIGHT = 1.0;
     private static final double PREFERRED_WEIGHT = 0.5;
@@ -54,6 +56,7 @@ public class SkillGapService {
      *         overall skill score.
      * @throws Exception If there is an error during the analysis process.
      */
+
     public Result analyze(
             String structuredCv,
             String structuredJd) throws Exception {
@@ -67,9 +70,13 @@ public class SkillGapService {
 
         JsonNode jdSkills = jd.path("skills");
 
+        if (!jdSkills.isArray()) {
+            return new Result(List.of(), 0.0);
+        }
+
         log.info(
                 "[SKILL-GAP] JD skills count: {}",
-                jdSkills.isArray() ? jdSkills.size() : 0);
+                jdSkills.size());
 
         Map<String, SkillCandidate> cvSkills = extractCVSkills(cv, jdSkills);
 
@@ -77,11 +84,6 @@ public class SkillGapService {
                 "[SKILL-GAP] CV skill extraction completed: candidates={}",
                 cvSkills.size());
 
-        if (!jdSkills.isArray()) {
-            return new Result(List.of(), 0.0);
-        }
-
-        // Tạo embedding cho các skill duy nhất trước khi matching.
         Map<String, float[]> skillEmbeddings = buildSkillEmbeddings(
                 jdSkills,
                 cvSkills);
@@ -94,6 +96,9 @@ public class SkillGapService {
 
         double totalWeightedScore = 0.0;
         double totalWeight = 0.0;
+
+        // Lưu điểm của các nhóm OR.
+        Map<OrGroupKey, OrGroupScore> orGroups = new LinkedHashMap<>();
 
         for (JsonNode jdSkill : jdSkills) {
 
@@ -110,11 +115,28 @@ public class SkillGapService {
                     ? REQUIRED_WEIGHT
                     : PREFERRED_WEIGHT;
 
+            String requirementGroup = jdSkill
+                    .path("requirementGroup")
+                    .asText(null);
+
+            String operatorValue = jdSkill
+                    .path("requirementOperator")
+                    .asText(null);
+
+            RequirementOperator requirementOperator = null;
+
+            if (operatorValue != null && !operatorValue.isBlank()) {
+                requirementOperator = RequirementOperator.valueOf(
+                        operatorValue.trim().toUpperCase(Locale.ROOT));
+            }
+
             SkillGapResult gap = matchSkill(
                     skillName,
                     type,
                     cvSkills,
-                    skillEmbeddings);
+                    skillEmbeddings,
+                    requirementGroup,
+                    requirementOperator);
 
             log.info(
                     "[SKILL-GAP] Skill evaluated: type={}, status={}, score={}",
@@ -124,8 +146,45 @@ public class SkillGapService {
 
             results.add(gap);
 
-            totalWeightedScore += gap.score() * weight;
-            totalWeight += weight;
+            boolean isOrGroup = requirementGroup != null
+                    && !requirementGroup.isBlank()
+                    && requirementOperator == RequirementOperator.OR;
+
+            if (isOrGroup) {
+
+                OrGroupKey key = new OrGroupKey(
+                        requirementGroup,
+                        type);
+
+                OrGroupScore groupScore = orGroups.computeIfAbsent(
+                        key,
+                        ignored -> new OrGroupScore(weight));
+
+                groupScore.add(gap.score());
+
+            } else {
+
+                // Skill độc lập hoặc AND vẫn được tính riêng.
+                totalWeightedScore += gap.score() * weight;
+                totalWeight += weight;
+            }
+        }
+
+        // Mỗi nhóm OR chỉ đóng góp một lần vào tổng điểm.
+        for (Map.Entry<OrGroupKey, OrGroupScore> entry : orGroups.entrySet()) {
+
+            OrGroupKey key = entry.getKey();
+            OrGroupScore groupScore = entry.getValue();
+
+            totalWeightedScore += groupScore.maxScore() * groupScore.weight();
+            totalWeight += groupScore.weight();
+
+            log.info(
+                    "[SKILL-GAP] OR group evaluated: group={}, type={}, bestScore={}, weight={}",
+                    key.group(),
+                    key.type(),
+                    groupScore.maxScore(),
+                    groupScore.weight());
         }
 
         double skillScore = totalWeight == 0.0
@@ -133,14 +192,13 @@ public class SkillGapService {
                 : totalWeightedScore / totalWeight;
 
         log.info(
-                "[SKILL-GAP] Skill gap analysis completed: totalSkills={}, skillScore={}, durationMs={}",
+                "[SKILL-GAP] Skill gap analysis completed: totalSkills={}, orGroups={}, skillScore={}, durationMs={}",
                 results.size(),
+                orGroups.size(),
                 skillScore,
                 System.currentTimeMillis() - startTime);
 
-        return new Result(
-                results,
-                skillScore);
+        return new Result(results, skillScore);
     }
 
     /**
@@ -155,7 +213,9 @@ public class SkillGapService {
             String jdSkill,
             SkillType type,
             Map<String, SkillCandidate> cvSkills,
-            Map<String, float[]> skillEmbeddings) {
+            Map<String, float[]> skillEmbeddings,
+            String requirementGroup,
+            RequirementOperator requirementOperator) {
 
         String normalizedJD = normalizeSkill(jdSkill);
 
@@ -168,10 +228,16 @@ public class SkillGapService {
                         jdSkill,
                         type,
                         1.0,
-                        exactMatch.evidenceSummary());
+                        exactMatch.evidenceSummary(),
+                        requirementGroup,
+                        requirementOperator);
             }
 
-            return unclear(jdSkill, type);
+            return unclear(
+                    jdSkill,
+                    type,
+                    requirementGroup,
+                    requirementOperator);
         }
 
         log.debug("[SKILL-GAP] No exact match. Checking hierarchy...");
@@ -192,10 +258,16 @@ public class SkillGapService {
                             "CV demonstrates related skill: "
                                     + candidate.name()
                                     + ". Evidence: "
-                                    + candidate.evidenceSummary());
+                                    + candidate.evidenceSummary(),
+                            requirementGroup,
+                            requirementOperator);
                 }
 
-                return unclear(jdSkill, type);
+                return unclear(
+                        jdSkill,
+                        type,
+                        requirementGroup,
+                        requirementOperator);
             }
         }
 
@@ -256,10 +328,16 @@ public class SkillGapService {
                                 + ". Similarity: "
                                 + round(bestSimilarity)
                                 + ". Evidence: "
-                                + bestCandidate.evidenceSummary());
+                                + bestCandidate.evidenceSummary(),
+                        requirementGroup,
+                        requirementOperator);
             }
 
-            return unclear(jdSkill, type);
+            return unclear(
+                    jdSkill,
+                    type,
+                    requirementGroup,
+                    requirementOperator);
         }
 
         // 4. No matching candidate
@@ -268,7 +346,9 @@ public class SkillGapService {
                 type,
                 MatchStatus.MISSING,
                 0.0,
-                null);
+                null,
+                requirementGroup,
+                requirementOperator);
     }
 
     /**
@@ -287,7 +367,7 @@ public class SkillGapService {
 
         Map<String, SkillCandidate> skills = new LinkedHashMap<>();
 
-        // 1. Explicit skills: declared skills are not evidence by themselves.
+        // 1. Explicit skills: chỉ ghi nhận CV có liệt kê.
         JsonNode skillNodes = cv.path("skills");
 
         if (skillNodes.isArray()) {
@@ -305,35 +385,56 @@ public class SkillGapService {
             }
         }
 
-        // 2. Experience technologies are evidence.
+        // 2. Experience technologies là evidence.
         extractTechnologies(
                 skills,
                 cv.path("experience"),
                 "technologies",
                 "Work experience");
 
-        // 3. Project technologies are evidence.
+        // 3. Project technologies là evidence.
         extractTechnologies(
                 skills,
                 cv.path("projects"),
                 "technologies",
                 "Projects");
 
-        // 4. Descriptions can provide evidence.
+        // 4. Evidence từ mô tả Experience.
         extractDescriptionEvidence(
                 skills,
                 cv.path("experience"),
                 "Work experience");
 
+        // 5. Evidence từ mô tả Projects.
         extractDescriptionEvidence(
                 skills,
                 cv.path("projects"),
                 "Projects");
 
-        // 5. Skills mentioned directly in experience/project descriptions.
-        // Only add them when the JD skill phrase is actually found.
+        // 6. Evidence từ Summary.
+        JsonNode summary = cv.path("summary");
+
+        markJDTextEvidence(
+                skills,
+                jdSkills,
+                summary,
+                "CV summary");
+
+        // 7. Evidence từ Education.
+        JsonNode education = cv.path("education");
+
+        markJDTextEvidence(
+                skills,
+                jdSkills,
+                education,
+                "Education");
+
+        // 8. Evidence từ mô tả Experience và Projects
+        // nếu JD skill xuất hiện trực tiếp trong nội dung.
         if (jdSkills != null && jdSkills.isArray()) {
+
             for (JsonNode jdSkill : jdSkills) {
+
                 String name = jdSkill.path("name").asText("").trim();
 
                 if (name.isBlank()) {
@@ -467,16 +568,48 @@ public class SkillGapService {
             String text,
             String skill) {
 
-        String normalizedText = text.toLowerCase(Locale.ROOT);
-        String normalizedSkill = skill.toLowerCase(Locale.ROOT);
+        if (text == null || skill == null
+                || text.isBlank() || skill.isBlank()) {
+            return false;
+        }
+
+        // Danh sách các cách viết được chấp nhận
+        // cho cùng một kỹ năng.
+        List<String> skillNames = new ArrayList<>();
+
+        // Thêm tên ban đầu.
+        skillNames.add(skill);
+
+        // Tìm tên chuẩn và các tên thay thế trong từ điển.
+        skillNormalizationService.findKnown(skill)
+                .ifPresent(known -> {
+                    skillNames.add(known.name());
+                    skillNames.addAll(
+                            skillNormalizationService.findAliases(skill));
+                });
+
+        // Kiểm tra từng cách viết trong nội dung CV.
+        for (String skillName : skillNames) {
+
+            if (containsPhrase(text, skillName)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private boolean containsPhrase(
+            String text,
+            String phrase) {
 
         String regex = "(?<![\\p{L}\\p{N}])"
-                + java.util.regex.Pattern.quote(normalizedSkill)
+                + java.util.regex.Pattern.quote(phrase)
                 + "(?![\\p{L}\\p{N}])";
 
         return java.util.regex.Pattern
-                .compile(regex)
-                .matcher(normalizedText)
+                .compile(regex, java.util.regex.Pattern.CASE_INSENSITIVE)
+                .matcher(text)
                 .find();
     }
 
@@ -519,25 +652,35 @@ public class SkillGapService {
             String skillName,
             SkillType type,
             double score,
-            String evidence) {
+            String evidence,
+            String requirementGroup,
+            RequirementOperator requirementOperator) {
+
         return new SkillGapResult(
                 skillName,
                 type,
                 MatchStatus.MATCHED,
                 score,
-                evidence);
+                evidence,
+                requirementGroup,
+                requirementOperator);
     }
 
     private SkillGapResult unclear(
             String skillName,
-            SkillType type) {
+            SkillType type,
+            String requirementGroup,
+            RequirementOperator requirementOperator) {
+
         return new SkillGapResult(
                 skillName,
                 type,
                 MatchStatus.UNCLEAR,
                 0.0,
                 "CV lists this skill, but no supporting evidence "
-                        + "was found in work experience or projects.");
+                        + "was found in the available CV sections.",
+                requirementGroup,
+                requirementOperator);
     }
 
     private double round(double value) {
@@ -695,6 +838,92 @@ public class SkillGapService {
         }
 
         return embeddings;
+    }
+
+    private void markJDTextEvidence(
+            Map<String, SkillCandidate> skills,
+            JsonNode jdSkills,
+            JsonNode content,
+            String source) {
+
+        if (jdSkills == null || !jdSkills.isArray()
+                || content == null || content.isMissingNode()
+                || content.isNull()) {
+            return;
+        }
+
+        for (JsonNode jdSkill : jdSkills) {
+
+            String skillName = jdSkill.path("name").asText("").trim();
+
+            if (skillName.isBlank()) {
+                continue;
+            }
+
+            if (containsSkillInNode(content, skillName)) {
+
+                addSkill(
+                        skills,
+                        skillName,
+                        true,
+                        source);
+            }
+        }
+    }
+
+    private boolean containsSkillInNode(
+            JsonNode node,
+            String skillName) {
+
+        if (node == null || node.isNull() || node.isMissingNode()) {
+            return false;
+        }
+
+        if (node.isTextual()) {
+            return containsSkillPhrase(
+                    node.asText(),
+                    skillName);
+        }
+
+        if (node.isContainerNode()) {
+
+            for (JsonNode child : node) {
+
+                if (containsSkillInNode(child, skillName)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private record OrGroupKey(
+            String group,
+            SkillType type) {
+    }
+
+    private static class OrGroupScore {
+
+        private final double weight;
+        private double maxScore;
+
+        private OrGroupScore(double weight) {
+            this.weight = weight;
+            this.maxScore = 0.0;
+        }
+
+        private void add(double score) {
+            this.maxScore = Math.max(this.maxScore, score);
+        }
+
+        private double maxScore() {
+            return maxScore;
+        }
+
+        private double weight() {
+            return weight;
+        }
     }
 
     // record class to hold the result of skill gap analysis

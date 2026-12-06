@@ -1,69 +1,10 @@
 
-import { useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import CVUploadForm from './CVUploadForm'
 import JDCreateForm from './JDCreateForm'
 
-const initialCVs = [
-    {
-        id: 1,
-        name: 'CV_Frontend_Developer.pdf',
-        description: 'Frontend Developer',
-        createdAt: '15/11/2026',
-        status: 'COMPLETED',
-    },
-    {
-        id: 2,
-        name: 'CV_Backend_Java.pdf',
-        description: 'Backend Java Developer',
-        createdAt: '14/11/2026',
-        status: 'PENDING',
-    },
-    {
-        id: 3,
-        name: 'CV_Intern.pdf',
-        description: 'Software Engineer Intern',
-        createdAt: '12/11/2026',
-        status: 'FAILED',
-    },
-    {
-        id: 4,
-        name: 'CV_Data_Analyst.pdf',
-        description: 'Data Analyst',
-        createdAt: '10/11/2026',
-        status: 'COMPLETED',
-    },
-]
-
-const initialJDs = [
-    {
-        id: 1,
-        name: 'Frontend Developer Intern',
-        description: 'ABC Technology',
-        createdAt: '16/11/2026',
-        status: 'COMPLETED',
-    },
-    {
-        id: 2,
-        name: 'Java Backend Developer',
-        description: 'XYZ Solutions',
-        createdAt: '15/11/2026',
-        status: 'PENDING',
-    },
-    {
-        id: 3,
-        name: 'Data Analyst Intern',
-        description: 'ABC Technology',
-        createdAt: '13/11/2026',
-        status: 'FAILED',
-    },
-    {
-        id: 4,
-        name: 'ReactJS Developer',
-        description: 'QRS Software',
-        createdAt: '11/11/2026',
-        status: 'COMPLETED',
-    },
-]
+import { getCVs, uploadCV } from '../../services/cvService'
+import { getJDs, createJD } from '../../services/jdService'
 
 const statusConfig = {
     COMPLETED: {
@@ -71,6 +12,10 @@ const statusConfig = {
         className: 'completed',
     },
     PENDING: {
+        label: 'Chờ xử lý',
+        className: 'pending',
+    },
+    PROCESSING: {
         label: 'Đang xử lý',
         className: 'pending',
     },
@@ -80,64 +25,284 @@ const statusConfig = {
     },
 }
 
-function CVJDSelectionModal({ type, onClose, onSelect }) {
+const formatDate = (date) => {
+    if (!date) return '--'
+
+    const parsedDate = new Date(date)
+
+    if (Number.isNaN(parsedDate.getTime())) {
+        return '--'
+    }
+
+    return parsedDate.toLocaleString('vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+    })
+}
+
+// CV backend không trả về tên file.
+const getCVName = (cv) => {
+    return `CV-${cv.cvId?.slice(0, 8) || 'UNKNOWN'}`
+}
+
+function CVJDSelectionModal({
+    type,
+    accessToken,
+    onClose,
+    onSelect,
+}) {
     const isCV = type === 'cv'
 
-    const [cvs, setCvs] = useState(initialCVs)
-    const [jds, setJds] = useState(initialJDs)
+    const [cvs, setCvs] = useState([])
+    const [jds, setJds] = useState([])
+
     const [searchTerm, setSearchTerm] = useState('')
     const [activeForm, setActiveForm] = useState(null)
 
+    const [loading, setLoading] = useState(false)
+    const [submitting, setSubmitting] = useState(false)
+    const [error, setError] = useState('')
+
     const data = isCV ? cvs : jds
+
+    // =========================================
+    // LOAD CV / JD FROM BACKEND
+    // =========================================
+
+    const loadData = useCallback(async () => {
+        setLoading(true)
+        setError('')
+
+        try {
+            if (isCV) {
+                const response = await getCVs(accessToken)
+
+                console.log('========== CV DETAILS ==========')
+                console.log('CV API response:', response)
+                console.table(response)
+
+                setCvs(Array.isArray(response) ? response : [])
+            } else {
+                const response = await getJDs(accessToken)
+
+                console.log('========== JD DETAILS ==========')
+                console.log('JD API response:', response)
+                console.table(response)
+
+                setJds(Array.isArray(response) ? response : [])
+            }
+        } catch (err) {
+            console.error('Load CV/JD error:', err)
+
+            setError(
+                err.message || 'Không thể tải danh sách dữ liệu.'
+            )
+        } finally {
+            setLoading(false)
+        }
+    }, [accessToken, isCV])
+
+    
+    useEffect(() => {
+        let isMounted = true
+        let timeoutId
+
+        const fetchData = async () => {
+            try {
+                const response = isCV
+                    ? await getCVs(accessToken)
+                    : await getJDs(accessToken)
+
+                console.log(
+                    isCV ? '========== CV DETAILS ==========' : '========== JD DETAILS =========='
+                )
+                console.log('API response:', response)
+                console.table(response)
+
+                if (!isMounted) return
+
+                const records = Array.isArray(response) ? response : []
+
+                if (isCV) {
+                    setCvs(records)
+                } else {
+                    setJds(records)
+                }
+
+                // Chỉ tiếp tục polling khi còn bản ghi đang xử lý.
+                const hasProcessingRecords = records.some(
+                    (item) =>
+                        item.status === 'PENDING' ||
+                        item.status === 'PROCESSING'
+                )
+
+                if (hasProcessingRecords) {
+                    timeoutId = setTimeout(fetchData, 3000)
+                }
+            } catch (err) {
+                if (!isMounted) return
+
+                setError(
+                    err.message || 'Không thể tải danh sách dữ liệu.'
+                )
+
+                // Thử lại sau 5 giây nếu lỗi tạm thời.
+                timeoutId = setTimeout(fetchData, 5000)
+            } finally {
+                if (isMounted) {
+                    setLoading(false)
+                }
+            }
+        }
+
+        setLoading(true)
+        setError('')
+        fetchData()
+
+        return () => {
+            isMounted = false
+            clearTimeout(timeoutId)
+        }
+    }, [accessToken, isCV])
+
+
+    // =========================================
+    // SEARCH
+    // =========================================
 
     const filteredData = useMemo(() => {
         const keyword = searchTerm.trim().toLowerCase()
 
-        if (!keyword) return data
+        // Tạo bản sao để không thay đổi state gốc.
+        const sortedData = [...data].sort((a, b) => {
+            const timeA = new Date(
+                a.updatedAt || a.createdAt || 0
+            ).getTime()
 
-        return data.filter((item) =>
-            `${item.name} ${item.description}`
-                .toLowerCase()
-                .includes(keyword)
-        )
-    }, [data, searchTerm])
+            const timeB = new Date(
+                b.updatedAt || b.createdAt || 0
+            ).getTime()
 
-    const handleRefresh = () => {
+            const validTimeA = Number.isNaN(timeA) ? 0 : timeA
+            const validTimeB = Number.isNaN(timeB) ? 0 : timeB
+
+            // Ưu tiên thời gian cập nhật mới nhất.
+            if (validTimeA !== validTimeB) {
+                return validTimeB - validTimeA
+            }
+
+            // Nếu cùng thời gian cập nhật thì xét ngày tạo.
+            const createdA = new Date(a.createdAt || 0).getTime()
+            const createdB = new Date(b.createdAt || 0).getTime()
+
+            const validCreatedA = Number.isNaN(createdA) ? 0 : createdA
+            const validCreatedB = Number.isNaN(createdB) ? 0 : createdB
+
+            return validCreatedB - validCreatedA
+        })
+
+        if (!keyword) return sortedData
+
+        return sortedData.filter((item) => {
+            if (isCV) {
+                return item.cvId?.toLowerCase().includes(keyword)
+            }
+
+            return [
+                item.jdId,
+                item.title,
+                item.jdPosition,
+            ]
+                .filter(Boolean)
+                .some((value) =>
+                    String(value).toLowerCase().includes(keyword)
+                )
+        })
+    }, [data, searchTerm, isCV])
+
+    // =========================================
+    // REFRESH
+    // =========================================
+
+    const handleRefresh = async () => {
         setSearchTerm('')
+        await loadData()
     }
 
-    const handleAddCV = (file) => {
-        const newCV = {
-            id: Date.now(),
-            name: file.name,
-            description: 'CV mới tải lên',
-            createdAt: new Date().toLocaleDateString('vi-VN'),
-            status: 'PENDING',
-            file,
+    // =========================================
+    // UPLOAD CV
+    // =========================================
+
+    const handleAddCV = async (file) => {
+        if (!file) return
+
+        setSubmitting(true)
+        setError('')
+
+        try {
+            await uploadCV(accessToken, file)
+
+            await loadData()
+
+            setActiveForm(null)
+            setSearchTerm('')
+        } catch (err) {
+            setError(
+                err.message || 'Không thể tải CV lên.'
+            )
+        } finally {
+            setSubmitting(false)
         }
-
-        setCvs((previous) => [newCV, ...previous])
-        setActiveForm(null)
-        setSearchTerm('')
     }
 
-    const handleCreateJD = (formData) => {
-        const newJD = {
-            id: Date.now(),
-            name: formData.title,
-            description: formData.company,
-            createdAt: new Date().toLocaleDateString('vi-VN'),
-            status: 'PENDING',
-            details: formData,
+    // =========================================
+    // CREATE JD
+    // =========================================    
+    const handleCreateJD = async (formData) => {
+        setSubmitting(true)
+        setError('')
+
+        try {
+            await createJD(accessToken, {
+                title: formData.title,
+                rawContent: formData.rawContent,
+            })
+
+            await loadData()
+
+            setActiveForm(null)
+            setSearchTerm('')
+        } catch (err) {
+            setError(
+                err.message || 'Không thể tạo JD.'
+            )
+        } finally {
+            setSubmitting(false)
         }
-
-        setJds((previous) => [newJD, ...previous])
-        setActiveForm(null)
-        setSearchTerm('')
     }
+
+
+    // =========================================
+    // ADD NEW
+    // =========================================
 
     const handleAddNew = () => {
+        setError('')
         setActiveForm(isCV ? 'cv' : 'jd')
+    }
+
+    // =========================================
+    // SELECT
+    // =========================================
+
+    const handleSelect = (item) => {
+        if (item.status !== 'COMPLETED') return
+
+        onSelect(item)
     }
 
     return (
@@ -194,12 +359,24 @@ function CVJDSelectionModal({ type, onClose, onSelect }) {
                             <CVUploadForm
                                 onSubmit={handleAddCV}
                                 onCancel={() => setActiveForm(null)}
+                                submitting={submitting}
                             />
                         ) : (
                             <JDCreateForm
                                 onSubmit={handleCreateJD}
                                 onCancel={() => setActiveForm(null)}
+                                submitting={submitting}
                             />
+                        )}
+
+                        {submitting && (
+                            <p>Đang gửi dữ liệu lên hệ thống...</p>
+                        )}
+
+                        {error && (
+                            <p className="cvjd-error-message">
+                                {error}
+                            </p>
                         )}
                     </div>
                 ) : (
@@ -212,8 +389,8 @@ function CVJDSelectionModal({ type, onClose, onSelect }) {
                                     type="text"
                                     placeholder={
                                         isCV
-                                            ? 'Tìm kiếm tên CV...'
-                                            : 'Tìm kiếm tên JD hoặc công ty...'
+                                            ? 'Tìm kiếm mã CV...'
+                                            : 'Tìm kiếm mã JD, tiêu đề hoặc vị trí...'
                                     }
                                     value={searchTerm}
                                     onChange={(event) =>
@@ -236,6 +413,7 @@ function CVJDSelectionModal({ type, onClose, onSelect }) {
                                 type="button"
                                 className="cvjd-refresh-button"
                                 onClick={handleRefresh}
+                                disabled={loading}
                             >
                                 ↻ Làm mới
                             </button>
@@ -258,62 +436,76 @@ function CVJDSelectionModal({ type, onClose, onSelect }) {
                             </span>
                         </div>
 
+                        {error && (
+                            <p className="cvjd-error-message">
+                                {error}
+                            </p>
+                        )}
+
                         <div className="cvjd-table-wrapper">
-                            <table className="cvjd-table">
+                            <table className="cvjd-table">                                
                                 <thead>
                                     <tr>
-                                        <th>
-                                            {isCV
-                                                ? 'Tên CV'
-                                                : 'Vị trí tuyển dụng'}
-                                        </th>
-                                        <th>
-                                            {isCV
-                                                ? 'Loại hồ sơ'
-                                                : 'Công ty'}
-                                        </th>
-                                        <th>Ngày tạo</th>
-                                        <th>Trạng thái</th>
-                                        <th>Thao tác</th>
+                                        {isCV ? (
+                                            <>
+                                                <th>Mã CV</th>
+                                                <th>Ngày tạo</th>
+                                                <th>Cập nhật lần cuối</th>
+                                                <th>Trạng thái</th>
+                                                <th>Thao tác</th>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <th>Mã JD</th>
+                                                <th>Tiêu đề</th>
+                                                <th>Vị trí</th>
+                                                <th>Ngày tạo</th>
+                                                <th>Cập nhật lần cuối</th>
+                                                <th>Trạng thái</th>
+                                                <th>Thao tác</th>
+                                            </>
+                                        )}
                                     </tr>
                                 </thead>
 
                                 <tbody>
-                                    {filteredData.length > 0 ? (
+                                    {loading ? (
+                                        <tr>
+                                            <td colSpan={isCV ? 5 : 7} className="cvjd-no-results">
+                                                Đang tải dữ liệu...
+                                            </td>
+                                        </tr>
+                                    ) : filteredData.length > 0 ? (
                                         filteredData.map((item) => {
-                                            const status =
-                                                statusConfig[item.status]
+                                            const status = statusConfig[item.status] || {
+                                                label: item.status || 'Không xác định',
+                                                className: 'pending',
+                                            }
 
-                                            const isCompleted =
-                                                item.status === 'COMPLETED'
+                                            const isCompleted = item.status === 'COMPLETED'
 
                                             return (
-                                                <tr key={item.id}>
+                                                <tr key={isCV ? item.cvId : item.jdId}>
                                                     <td>
-                                                        <div className="cvjd-table-name">
-                                                            <span
-                                                                className={`cvjd-table-file-icon ${
-                                                                    isCV
-                                                                        ? 'cv'
-                                                                        : 'jd'
-                                                                }`}
-                                                            >
-                                                                {isCV ? 'PDF' : 'JD'}
-                                                            </span>
-
-                                                            <strong title={item.name}>
-                                                                {item.name}
-                                                            </strong>
-                                                        </div>
+                                                        <strong>
+                                                            {isCV
+                                                                ? `CV-${item.cvId?.slice(0, 8)}`
+                                                                : `JD-${item.jdId?.slice(0, 8)}`}
+                                                        </strong>
                                                     </td>
 
-                                                    <td>{item.description}</td>
-                                                    <td>{item.createdAt}</td>
+                                                    {!isCV && (
+                                                        <>
+                                                            <td>{item.title || '--'}</td>
+                                                            <td>{item.jdPosition || '--'}</td>
+                                                        </>
+                                                    )}
+
+                                                    <td>{formatDate(item.createdAt)}</td>
+                                                    <td>{formatDate(item.updatedAt)}</td>
 
                                                     <td>
-                                                        <span
-                                                            className={`cvjd-status-badge ${status.className}`}
-                                                        >
+                                                        <span className={`cvjd-status-badge ${status.className}`}>
                                                             {status.label}
                                                         </span>
                                                     </td>
@@ -323,11 +515,9 @@ function CVJDSelectionModal({ type, onClose, onSelect }) {
                                                             type="button"
                                                             className="cvjd-row-select-button"
                                                             disabled={!isCompleted}
-                                                            onClick={() =>
-                                                                onSelect(item)
-                                                            }
+                                                            onClick={() => handleSelect(item)}
                                                         >
-                                                            Chọn
+                                                            {isCompleted ? 'Chọn' : 'Chưa sẵn sàng'}
                                                         </button>
                                                     </td>
                                                 </tr>
@@ -335,15 +525,15 @@ function CVJDSelectionModal({ type, onClose, onSelect }) {
                                         })
                                     ) : (
                                         <tr>
-                                            <td
-                                                colSpan="5"
-                                                className="cvjd-no-results"
-                                            >
-                                                Không tìm thấy dữ liệu phù hợp.
+                                            <td colSpan={isCV ? 5 : 7} className="cvjd-no-results">
+                                                {searchTerm
+                                                    ? 'Không tìm thấy dữ liệu phù hợp.'
+                                                    : 'Chưa có dữ liệu. Hãy thêm mới để bắt đầu.'}
                                             </td>
                                         </tr>
                                     )}
                                 </tbody>
+
                             </table>
                         </div>
 
@@ -356,7 +546,7 @@ function CVJDSelectionModal({ type, onClose, onSelect }) {
                                 <p>
                                     {isCV
                                         ? 'Bạn có thể tải lên một hồ sơ CV mới.'
-                                        : 'Bạn có thể tạo JD mới bằng cách nhập mô tả công việc.'}
+                                        : 'Bạn có thể tạo JD mới bằng cách nhập tiêu đề và nội dung công việc.'}
                                 </p>
                             </div>
 

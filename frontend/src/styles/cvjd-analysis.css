@@ -1289,3 +1289,141 @@
         width: 100%;
     }
 }
+
+
+/* OR Requirement Group */
+.cvjd-or-group {
+    width: 100%;
+    min-width: 0;
+    padding: 18px;
+    margin-top: 12px;
+    border: 1px solid #dce9e1;
+    border-radius: 12px;
+    background: #fafffb;
+    box-sizing: border-box;
+}
+
+.cvjd-or-group-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #e8eee9;
+}
+
+.cvjd-or-group-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+}
+
+.cvjd-or-group-title strong {
+    color: #344054;
+    font-size: 14px;
+}
+
+.cvjd-or-group-title > span {
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: #eef2f6;
+    color: #475467;
+    font-size: 12px;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+
+.cvjd-or-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #16834a;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.cvjd-or-status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #22a05a;
+}
+
+.cvjd-or-group-content {
+    padding: 14px 0;
+}
+
+.cvjd-or-description {
+    margin: 0 0 12px;
+    color: #667085;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.cvjd-or-skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.cvjd-or-skill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 11px;
+    border: 1px solid #e4e7ec;
+    border-radius: 8px;
+    background: #fff;
+    color: #475467;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.cvjd-or-skill.selected {
+    border-color: #a6dfbd;
+    background: #eaf8ef;
+    color: #16834a;
+    font-weight: 600;
+}
+
+.cvjd-or-check {
+    font-weight: 700;
+}
+
+.cvjd-or-result {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px;
+    border-radius: 9px;
+    background: #edf8f0;
+}
+
+.cvjd-or-result-label {
+    color: #52735d;
+    font-size: 12px;
+}
+
+.cvjd-or-result strong {
+    color: #16834a;
+    font-size: 14px;
+}
+
+.cvjd-or-evidence {
+    margin-top: 12px;
+    color: #667085;
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.cvjd-or-evidence span {
+    font-weight: 600;
+    color: #475467;
+}
+

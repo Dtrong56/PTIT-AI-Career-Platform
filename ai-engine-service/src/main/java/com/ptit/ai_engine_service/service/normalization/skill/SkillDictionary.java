@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.ArrayList;
 
 @Component
 public class SkillDictionary {
@@ -93,6 +94,17 @@ public class SkillDictionary {
                 value.trim().replaceAll("\\s+", " "),
                 Normalizer.Form.NFKC)
                 .toLowerCase(Locale.ROOT);
+    }
+
+    public List<String> findAliases(String name) {
+
+        SkillEntry entry = find(name);
+
+        if (entry == null || entry.aliases() == null) {
+            return List.of();
+        }
+
+        return entry.aliases();
     }
 
     /**
