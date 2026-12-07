@@ -3,6 +3,7 @@ package com.ptit.core_platform_service.messaging;
 import com.ptit.core_platform_service.config.RabbitMQConfig;
 import com.ptit.core_platform_service.service.AnalysisService;
 import com.ptit.core_platform_service.service.CVService;
+import com.ptit.core_platform_service.service.InterviewService;
 import com.ptit.core_platform_service.service.JDService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -15,6 +16,7 @@ public class CoreMessageConsumer {
     private final CVService cvService;
     private final AnalysisService analysisService;
     private final JDService jdService;
+    private final InterviewService interviewService;
 
     // =========================
     // CV PREPROCESSING RESULT
@@ -88,5 +90,39 @@ public class CoreMessageConsumer {
          */
 
         analysisService.handleAnalysisCompleted(result);
+    }
+
+    // =========================
+    // AI MOCK INTERVIEW RESULTS
+    // =========================
+    // Consumer chỉ chuyển kết quả sang InterviewService,
+    // không tự xử lý database.
+
+    @RabbitListener(queues = RabbitMQConfig.CORE_INTERVIEW_QUESTION_RESULT_QUEUE)
+    public void consumeInterviewQuestionResult(
+            InterviewQuestionResult result) {
+
+        interviewService.handleQuestionsGenerated(result);
+    }
+
+    @RabbitListener(queues = RabbitMQConfig.CORE_INTERVIEW_STT_RESULT_QUEUE)
+    public void consumeInterviewSttResult(
+            InterviewSttResult result) {
+
+        interviewService.handleSttCompleted(result);
+    }
+
+    @RabbitListener(queues = RabbitMQConfig.CORE_INTERVIEW_EVALUATION_RESULT_QUEUE)
+    public void consumeInterviewEvaluationResult(
+            InterviewEvaluationResult result) {
+
+        interviewService.handleEvaluationCompleted(result);
+    }
+
+    @RabbitListener(queues = RabbitMQConfig.CORE_INTERVIEW_REPORT_RESULT_QUEUE)
+    public void consumeInterviewReportResult(
+            InterviewReportResult result) {
+
+        interviewService.handleReportCompleted(result);
     }
 }

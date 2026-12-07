@@ -16,5 +16,7 @@ public record AnalysisResponse(
         Double skillScore,
         LocalDateTime createdAt,
         LocalDateTime completedAt,
-        List<SkillGapResponse> skillGaps) {
+        List<SkillGapResponse> skillGaps,
+        String jdTitle,
+        String jdPosition) {
 }

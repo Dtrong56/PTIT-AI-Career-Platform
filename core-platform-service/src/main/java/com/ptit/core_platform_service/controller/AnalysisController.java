@@ -46,11 +46,12 @@ public class AnalysisController {
      * Lấy lịch sử phân tích của sinh viên.
      */
     @GetMapping
-    public List<AnalysisResponse> getAnalyses() {
+    public List<AnalysisResponse> getAnalyses(
+            @RequestParam(required = false) AnalysisStatus status) {
 
         String studentId = CurrentUser.getStudentId();
 
-        return analysisService.getAnalyses(studentId);
+        return analysisService.getAnalyses(studentId, status);
     }
 
     /**

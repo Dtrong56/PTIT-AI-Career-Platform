@@ -129,7 +129,9 @@ public class AnalysisServiceImpl implements AnalysisService {
          */
         @Override
         @Transactional(readOnly = true)
-        public List<AnalysisResponse> getAnalyses(String studentId) {
+        public List<AnalysisResponse> getAnalyses(
+                        String studentId,
+                        AnalysisStatus status) {
 
                 if (studentId == null) {
                         throw new IllegalArgumentException(
@@ -138,7 +140,11 @@ public class AnalysisServiceImpl implements AnalysisService {
 
                 List<Analysis> analyses = analysisRepository.findByStudentId(studentId);
 
+                // status = null: lấy tất cả (giữ hành vi cũ).
+                // status = COMPLETED: danh sách JD đã phân tích để chọn phỏng vấn (SD 4.4.4.1a).
                 return analyses.stream()
+                                .filter(analysis -> status == null
+                                                || analysis.getStatus() == status)
                                 .map(this::toResponse)
                                 .toList();
         }
@@ -320,7 +326,9 @@ public class AnalysisServiceImpl implements AnalysisService {
                                 analysis.getSkillScore(),
                                 analysis.getCreatedAt(),
                                 analysis.getCompletedAt(),
-                                skillGaps);
+                                skillGaps,
+                                analysis.getJd().getTitle(),
+                                analysis.getJd().getJdPosition());
         }
 
         /**

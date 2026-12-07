@@ -34,7 +34,9 @@ public class SecurityConfig {
                                                 .requestMatchers(
                                                                 "/api/core/cvs/**",
                                                                 "/api/core/jds/**",
-                                                                "/api/core/analyses/**")
+                                                                "/api/core/analyses/**",
+                                                                "/api/core/interviews/**",
+                                                                "/api/core/answers/**")
                                                 .hasAuthority("STUDENT")
 
                                                 .anyRequest().authenticated())
