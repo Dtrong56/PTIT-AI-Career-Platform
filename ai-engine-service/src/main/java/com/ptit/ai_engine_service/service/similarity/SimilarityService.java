@@ -114,6 +114,11 @@ public class SimilarityService {
     private String buildJdRepresentativeText(String structuredJd) {
         JsonNode root = parseJson(structuredJd);
 
+        if (root == null || !root.isObject()) {
+            throw new IllegalArgumentException(
+                    "Structured JSON must be a JSON object.");
+        }
+
         List<String> sections = new ArrayList<>();
 
         addField(sections, "Job Title", root.get("jobTitle"));

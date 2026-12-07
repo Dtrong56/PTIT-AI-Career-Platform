@@ -34,7 +34,14 @@ const formatDate = (date) => {
         return '--'
     }
 
-    return parsedDate.toLocaleDateString('vi-VN')
+    return parsedDate.toLocaleString('vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+    })
 }
 
 // CV backend không trả về tên file.
@@ -170,9 +177,37 @@ function CVJDSelectionModal({
     const filteredData = useMemo(() => {
         const keyword = searchTerm.trim().toLowerCase()
 
-        if (!keyword) return data
+        // Tạo bản sao để không thay đổi state gốc.
+        const sortedData = [...data].sort((a, b) => {
+            const timeA = new Date(
+                a.updatedAt || a.createdAt || 0
+            ).getTime()
 
-        return data.filter((item) => {
+            const timeB = new Date(
+                b.updatedAt || b.createdAt || 0
+            ).getTime()
+
+            const validTimeA = Number.isNaN(timeA) ? 0 : timeA
+            const validTimeB = Number.isNaN(timeB) ? 0 : timeB
+
+            // Ưu tiên thời gian cập nhật mới nhất.
+            if (validTimeA !== validTimeB) {
+                return validTimeB - validTimeA
+            }
+
+            // Nếu cùng thời gian cập nhật thì xét ngày tạo.
+            const createdA = new Date(a.createdAt || 0).getTime()
+            const createdB = new Date(b.createdAt || 0).getTime()
+
+            const validCreatedA = Number.isNaN(createdA) ? 0 : createdA
+            const validCreatedB = Number.isNaN(createdB) ? 0 : createdB
+
+            return validCreatedB - validCreatedA
+        })
+
+        if (!keyword) return sortedData
+
+        return sortedData.filter((item) => {
             if (isCV) {
                 return item.cvId?.toLowerCase().includes(keyword)
             }
@@ -184,7 +219,7 @@ function CVJDSelectionModal({
             ]
                 .filter(Boolean)
                 .some((value) =>
-                    value.toLowerCase().includes(keyword)
+                    String(value).toLowerCase().includes(keyword)
                 )
         })
     }, [data, searchTerm, isCV])
@@ -226,26 +261,15 @@ function CVJDSelectionModal({
 
     // =========================================
     // CREATE JD
-    // =========================================
-
+    // =========================================    
     const handleCreateJD = async (formData) => {
         setSubmitting(true)
         setError('')
 
         try {
-            const rawContent = `
-                                Công ty: ${formData.company}
-
-                                Mô tả công việc:
-                                ${formData.description}
-
-                                Yêu cầu ứng viên:
-                                ${formData.requirements}
-                                            `.trim()
-
             await createJD(accessToken, {
                 title: formData.title,
-                rawContent,
+                rawContent: formData.rawContent,
             })
 
             await loadData()
@@ -260,6 +284,7 @@ function CVJDSelectionModal({
             setSubmitting(false)
         }
     }
+
 
     // =========================================
     // ADD NEW
@@ -365,7 +390,7 @@ function CVJDSelectionModal({
                                     placeholder={
                                         isCV
                                             ? 'Tìm kiếm mã CV...'
-                                            : 'Tìm kiếm tên JD hoặc công ty...'
+                                            : 'Tìm kiếm mã JD, tiêu đề hoặc vị trí...'
                                     }
                                     value={searchTerm}
                                     onChange={(event) =>
@@ -521,7 +546,7 @@ function CVJDSelectionModal({
                                 <p>
                                     {isCV
                                         ? 'Bạn có thể tải lên một hồ sơ CV mới.'
-                                        : 'Bạn có thể tạo JD mới bằng cách nhập mô tả công việc.'}
+                                        : 'Bạn có thể tạo JD mới bằng cách nhập tiêu đề và nội dung công việc.'}
                                 </p>
                             </div>
 

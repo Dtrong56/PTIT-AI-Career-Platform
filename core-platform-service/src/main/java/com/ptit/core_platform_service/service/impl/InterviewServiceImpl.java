@@ -166,7 +166,9 @@ public class InterviewServiceImpl implements InterviewService {
                                                                 gap.getType(),
                                                                 gap.getMatchStatus(),
                                                                 gap.getScore(),
-                                                                gap.getEvidence()))
+                                                                gap.getEvidence(),
+                                                                gap.getRequirementGroup(),
+                                                                gap.getRequirementOperator()))
                                                 .toList();
 
                 messageProducer.sendInterviewQuestionRequest(

@@ -249,6 +249,25 @@ public class CVStructuringService {
             11. Do not infer a candidate's skill proficiency
                 or practical expertise solely from the presence
                 of a technology in a project or work experience.
+            12. Extract explicitly mentioned technical skills and
+               foundational competencies from every CV section,
+               including summary, education, coursework, projects,
+               extracurricular activities and certifications.
+
+            13. Recognize foundational competencies such as:
+               Object-Oriented Programming (OOP),
+               Data Structures and Algorithms,
+               relational databases and computer networks.
+
+            14. Do not ignore a skill because it appears outside
+               the dedicated skills section.
+
+            15. Do not treat coursework or extracurricular activities
+               as equivalent to professional work experience.
+
+            16. Extract explicitly stated skills from extracurricular
+               activities into skills[] without inventing proficiency.
+               Do not create additional schema fields for activities.
 
             CERTIFICATION RULES:
 

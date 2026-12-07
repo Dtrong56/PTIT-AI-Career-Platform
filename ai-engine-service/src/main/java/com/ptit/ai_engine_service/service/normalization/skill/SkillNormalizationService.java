@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
+import java.util.List;
 
 @Service
 public class SkillNormalizationService {
@@ -59,6 +60,17 @@ public class SkillNormalizationService {
         }
         String upper = category.trim().toUpperCase(Locale.ROOT);
         return VALID_CATEGORIES.contains(upper) ? upper : "OTHER";
+    }
+
+    public List<String> findAliases(String name) {
+
+        SkillDictionary.SkillEntry entry = skillDictionary.find(cleanName(name));
+
+        if (entry == null || entry.aliases() == null) {
+            return List.of();
+        }
+
+        return entry.aliases();
     }
 
     public record NormalizedSkill(String name, String category) {

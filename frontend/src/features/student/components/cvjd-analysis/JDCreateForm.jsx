@@ -4,9 +4,7 @@ import { useState } from 'react'
 function JDCreateForm({ onSubmit, onCancel, submitting = false }) {
     const [formData, setFormData] = useState({
         title: '',
-        company: '',
-        description: '',
-        requirements: '',
+        rawContent: '',
     })
 
     const [error, setError] = useState('')
@@ -27,12 +25,8 @@ function JDCreateForm({ onSubmit, onCancel, submitting = false }) {
 
         if (submitting) return
 
-        if (
-            !formData.title.trim() ||
-            !formData.company.trim() ||
-            !formData.description.trim()
-        ) {
-            setError('Vui lòng nhập đầy đủ các trường bắt buộc.')
+        if (!formData.title.trim() || !formData.rawContent.trim()) {
+            setError('Vui lòng nhập đầy đủ tiêu đề và nội dung JD.')
             return
         }
 
@@ -40,11 +34,8 @@ function JDCreateForm({ onSubmit, onCancel, submitting = false }) {
 
         try {
             await onSubmit({
-                ...formData,
                 title: formData.title.trim(),
-                company: formData.company.trim(),
-                description: formData.description.trim(),
-                requirements: formData.requirements.trim(),
+                rawContent: formData.rawContent.trim(),
             })
         } catch (err) {
             setError(err.message || 'Không thể tạo JD.')
@@ -56,72 +47,38 @@ function JDCreateForm({ onSubmit, onCancel, submitting = false }) {
             <div className="cvjd-form-heading">
                 <h3>Tạo JD mới</h3>
                 <p>
-                    Nhập thông tin mô tả công việc để bổ sung vào
-                    danh sách JD.
+                    Nhập tiêu đề và nội dung mô tả công việc
+                    để bổ sung vào danh sách JD.
                 </p>
             </div>
 
-            <div className="cvjd-form-grid">
-                <div className="cvjd-form-group">
-                    <label htmlFor="jd-title">
-                        Vị trí tuyển dụng <span>*</span>
-                    </label>
-
-                    <input
-                        id="jd-title"
-                        name="title"
-                        type="text"
-                        placeholder="Ví dụ: Frontend Developer"
-                        value={formData.title}
-                        onChange={handleChange}
-                        disabled={submitting}
-                    />
-                </div>
-
-                <div className="cvjd-form-group">
-                    <label htmlFor="jd-company">
-                        Công ty <span>*</span>
-                    </label>
-
-                    <input
-                        id="jd-company"
-                        name="company"
-                        type="text"
-                        placeholder="Nhập tên công ty"
-                        value={formData.company}
-                        onChange={handleChange}
-                        disabled={submitting}
-                    />
-                </div>
-            </div>
-
             <div className="cvjd-form-group">
-                <label htmlFor="jd-description">
-                    Mô tả công việc <span>*</span>
+                <label htmlFor="jd-title">
+                    Tiêu đề JD <span>*</span>
                 </label>
 
-                <textarea
-                    id="jd-description"
-                    name="description"
-                    rows="5"
-                    placeholder="Nhập nội dung mô tả công việc..."
-                    value={formData.description}
+                <input
+                    id="jd-title"
+                    name="title"
+                    type="text"
+                    placeholder="Ví dụ: Backend Developer"
+                    value={formData.title}
                     onChange={handleChange}
                     disabled={submitting}
                 />
             </div>
 
             <div className="cvjd-form-group">
-                <label htmlFor="jd-requirements">
-                    Yêu cầu ứng viên
+                <label htmlFor="jd-raw-content">
+                    Nội dung JD <span>*</span>
                 </label>
 
                 <textarea
-                    id="jd-requirements"
-                    name="requirements"
-                    rows="4"
-                    placeholder="Nhập các yêu cầu về kỹ năng, kinh nghiệm, kiến thức..."
-                    value={formData.requirements}
+                    id="jd-raw-content"
+                    name="rawContent"
+                    rows="12"
+                    placeholder="Nhập toàn bộ nội dung JD, bao gồm thông tin công ty, mô tả công việc, yêu cầu ứng viên, quyền lợi..."
+                    value={formData.rawContent}
                     onChange={handleChange}
                     disabled={submitting}
                 />
@@ -135,7 +92,8 @@ function JDCreateForm({ onSubmit, onCancel, submitting = false }) {
                 <strong>Lưu ý</strong>
                 <p>
                     JD sẽ được lưu vào hệ thống và chuyển qua
-                    quy trình preprocessing trước khi có thể sử dụng.
+                    quy trình preprocessing trước khi có thể sử dụng
+                    để phân tích với CV.
                 </p>
             </div>
 

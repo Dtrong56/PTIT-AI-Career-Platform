@@ -1,5 +1,6 @@
 package com.ptit.core_platform_service.service.impl;
 
+import com.ptit.core_platform_service.entity.enums.RequirementOperator;
 import com.ptit.core_platform_service.dto.analysis.AnalysisResponse;
 import com.ptit.core_platform_service.dto.analysis.CreateAnalysisRequest;
 import com.ptit.core_platform_service.dto.analysis.DashboardAnalysisResult;
@@ -271,6 +272,13 @@ public class AnalysisServiceImpl implements AnalysisService {
                                                 .matchStatus(gapResult.matchStatus())
                                                 .score(gapResult.score())
                                                 .evidence(gapResult.evidence())
+                                                .requirementGroup(gapResult.requirementGroup())
+                                                .requirementOperator(
+                                                                gapResult.requirementOperator() == null
+                                                                                ? null
+                                                                                : RequirementOperator.valueOf(
+                                                                                                gapResult.requirementOperator()
+                                                                                                                .name()))
                                                 .build();
 
                                 analysis.getSkillGaps()
@@ -343,7 +351,9 @@ public class AnalysisServiceImpl implements AnalysisService {
                                 skillGap.getType(),
                                 skillGap.getMatchStatus(),
                                 skillGap.getScore(),
-                                skillGap.getEvidence());
+                                skillGap.getEvidence(),
+                                skillGap.getRequirementGroup(),
+                                skillGap.getRequirementOperator());
         }
 
         /**

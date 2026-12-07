@@ -1,6 +1,9 @@
 
+// const API_BASE_URL =
+//     import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+
 const API_BASE_URL =
-    import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+    import.meta.env.VITE_API_BASE_URL || ''
 
 export async function getFacultyDashboard(accessToken) {
     if (!accessToken) {
@@ -9,7 +12,7 @@ export async function getFacultyDashboard(accessToken) {
         )
     }
 
-    const response = await fetch('/api/dashboard/faculty', {
+    const response = await fetch(`${API_BASE_URL}/api/dashboard/faculty`, {
         method: 'GET',
         headers: {
             Authorization: `Bearer ${accessToken}`,
