@@ -2,6 +2,7 @@ package com.ptit.core_platform_service.messaging;
 
 import com.ptit.core_platform_service.config.RabbitMQConfig;
 import com.ptit.core_platform_service.dto.analysis.DashboardAnalysisResult;
+import com.ptit.core_platform_service.dto.interview.DashboardInterviewResult;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -98,6 +99,87 @@ public class CoreMessageProducer {
         rabbitTemplate.convertAndSend(
                 RabbitMQConfig.EXCHANGE,
                 RabbitMQConfig.CV_ANALYSIS_RESULT,
+                result);
+    }
+
+    // =========================
+    // AI MOCK INTERVIEW
+    // =========================
+
+    /**
+     * Gửi yêu cầu sinh câu hỏi phỏng vấn đến AI Engine.
+     *
+     * Routing key:
+     * INTERVIEW_QUESTION_REQUEST
+     */
+    public void sendInterviewQuestionRequest(InterviewQuestionRequest request) {
+
+        log.info("[INTERVIEW] Publishing question request: sessionId={}", request.sessionId());
+
+        rabbitTemplate.convertAndSend(
+                RabbitMQConfig.EXCHANGE,
+                RabbitMQConfig.INTERVIEW_QUESTION_REQUEST,
+                request);
+    }
+
+    /**
+     * Gửi yêu cầu chuyển giọng nói thành văn bản đến AI Engine.
+     *
+     * Routing key:
+     * INTERVIEW_STT_REQUEST
+     */
+    public void sendInterviewSttRequest(InterviewSttRequest request) {
+
+        log.info("[INTERVIEW] Publishing STT request: answerId={}", request.answerId());
+
+        rabbitTemplate.convertAndSend(
+                RabbitMQConfig.EXCHANGE,
+                RabbitMQConfig.INTERVIEW_STT_REQUEST,
+                request);
+    }
+
+    /**
+     * Gửi yêu cầu chấm câu trả lời theo rubric đến AI Engine.
+     *
+     * Routing key:
+     * INTERVIEW_EVALUATION_REQUEST
+     */
+    public void sendInterviewEvaluationRequest(InterviewEvaluationRequest request) {
+
+        log.info("[INTERVIEW] Publishing evaluation request: answerId={}", request.answerId());
+
+        rabbitTemplate.convertAndSend(
+                RabbitMQConfig.EXCHANGE,
+                RabbitMQConfig.INTERVIEW_EVALUATION_REQUEST,
+                request);
+    }
+
+    /**
+     * Gửi yêu cầu tổng hợp Interview Report đến AI Engine.
+     *
+     * Routing key:
+     * INTERVIEW_REPORT_REQUEST
+     */
+    public void sendInterviewReportRequest(InterviewReportRequest request) {
+
+        log.info("[INTERVIEW] Publishing report request: sessionId={}", request.sessionId());
+
+        rabbitTemplate.convertAndSend(
+                RabbitMQConfig.EXCHANGE,
+                RabbitMQConfig.INTERVIEW_REPORT_REQUEST,
+                request);
+    }
+
+    /**
+     * Gửi điểm phỏng vấn của phiên đã hoàn thành sang Dashboard Service.
+     *
+     * Routing key:
+     * INTERVIEW_RESULT
+     */
+    public void sendInterviewResult(DashboardInterviewResult result) {
+        rabbitTemplate.convertAndSend(
+                RabbitMQConfig.EXCHANGE,
+                RabbitMQConfig.INTERVIEW_RESULT,
                 result);
     }
 }

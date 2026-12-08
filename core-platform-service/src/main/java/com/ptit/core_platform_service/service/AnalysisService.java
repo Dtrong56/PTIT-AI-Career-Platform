@@ -27,7 +27,7 @@ public interface AnalysisService {
     /**
      * Lấy danh sách kết quả phân tích của một sinh viên.
      */
-    List<AnalysisResponse> getAnalyses(String studentId);
+    List<AnalysisResponse> getAnalyses(String studentId, AnalysisStatus status);
 
     /**
      * Lấy chi tiết một kết quả phân tích.

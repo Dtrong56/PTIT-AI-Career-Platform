@@ -3,11 +3,13 @@ package com.ptit.dashboard_service.service;
 import com.ptit.dashboard_service.entity.*;
 import com.ptit.dashboard_service.messaging.dto.CVAddRequest;
 import com.ptit.dashboard_service.messaging.dto.DashboardAnalysisResult;
+import com.ptit.dashboard_service.messaging.dto.DashboardInterviewResult;
 import com.ptit.dashboard_service.messaging.dto.JDAddRequest;
 import com.ptit.dashboard_service.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -19,16 +21,75 @@ public class DashboardAggregationService {
     private final StudentPositionMatchStatsRepository studentPositionMatchStatsRepository;
     private final FacultyDashboardStatsRepository facultyDashboardStatsRepository;
     private final SkillGapStatisticsRepository skillGapStatisticsRepository;
+    private final InterviewScoreStatisticsRepository interviewScoreStatisticsRepository;
+    private final ProcessedInterviewRepository processedInterviewRepository;
 
     public DashboardAggregationService(
             StudentDashboardStatsRepository studentDashboardStatsRepository,
             StudentPositionMatchStatsRepository studentPositionMatchStatsRepository,
             FacultyDashboardStatsRepository facultyDashboardStatsRepository,
-            SkillGapStatisticsRepository skillGapStatisticsRepository) {
+            SkillGapStatisticsRepository skillGapStatisticsRepository,
+            InterviewScoreStatisticsRepository interviewScoreStatisticsRepository,
+            ProcessedInterviewRepository processedInterviewRepository) {
         this.studentDashboardStatsRepository = studentDashboardStatsRepository;
         this.studentPositionMatchStatsRepository = studentPositionMatchStatsRepository;
         this.facultyDashboardStatsRepository = facultyDashboardStatsRepository;
         this.skillGapStatisticsRepository = skillGapStatisticsRepository;
+        this.interviewScoreStatisticsRepository = interviewScoreStatisticsRepository;
+        this.processedInterviewRepository = processedInterviewRepository;
+    }
+
+    /**
+     * Xử lý kết quả phiên AI Mock Interview đã hoàn thành (SD 4.4.6.1.3).
+     *
+     * Cập nhật điểm phỏng vấn trung bình theo vị trí công việc.
+     * Bỏ qua nếu phiên đã được thống kê (message gửi lại).
+     */
+    @Transactional
+    public void handleInterviewResult(DashboardInterviewResult result) {
+        if (result == null
+                || result.sessionId() == null
+                || result.interviewScore() == null
+                || result.jdPosition() == null
+                || result.jdPosition().isBlank()) {
+            return;
+        }
+
+        // 1. Phiên đã được thống kê thì bỏ qua
+        if (processedInterviewRepository.existsById(result.sessionId())) {
+            return;
+        }
+
+        // 2. Cập nhật điểm trung bình theo vị trí
+        String jdPosition = result.jdPosition().trim();
+
+        InterviewScoreStatistics stats = interviewScoreStatisticsRepository
+                .findByJdPosition(jdPosition)
+                .orElseGet(() -> new InterviewScoreStatistics(
+                        jdPosition,
+                        0.0,
+                        0));
+
+        int oldCount = stats.getInterviewCount() == null
+                ? 0
+                : stats.getInterviewCount();
+
+        double oldAverage = stats.getAverageInterviewScore() == null
+                ? 0.0
+                : stats.getAverageInterviewScore();
+
+        int newCount = oldCount + 1;
+
+        double newAverage = ((oldAverage * oldCount) + result.interviewScore()) / newCount;
+
+        stats.setInterviewCount(newCount);
+        stats.setAverageInterviewScore(newAverage);
+
+        interviewScoreStatisticsRepository.save(stats);
+
+        // 3. Đánh dấu phiên đã thống kê
+        processedInterviewRepository.save(
+                new ProcessedInterview(result.sessionId(), LocalDateTime.now()));
     }
 
     /**

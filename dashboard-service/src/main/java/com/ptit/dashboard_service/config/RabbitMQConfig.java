@@ -26,6 +26,10 @@ public class RabbitMQConfig {
     public static final String JD_ADD_REQUEST = "jd.add.request";
     public static final String CV_ANALYSIS_RESULT = "cv.analysis.result";
 
+    public static final String DASHBOARD_INTERVIEW_RESULT_QUEUE = "dashboard.interview.result.queue";
+
+    public static final String INTERVIEW_RESULT = "interview.result";
+
     @Bean
     public DirectExchange careerExchange() {
         return new DirectExchange(EXCHANGE);
@@ -44,6 +48,11 @@ public class RabbitMQConfig {
     @Bean
     public Queue dashboardAnalysisResultQueue() {
         return new Queue(DASHBOARD_ANALYSIS_RESULT_QUEUE, true);
+    }
+
+    @Bean
+    public Queue dashboardInterviewResultQueue() {
+        return new Queue(DASHBOARD_INTERVIEW_RESULT_QUEUE, true);
     }
 
     @Bean
@@ -74,6 +83,16 @@ public class RabbitMQConfig {
         return BindingBuilder.bind(queue)
                 .to(careerExchange)
                 .with(CV_ANALYSIS_RESULT);
+    }
+
+    @Bean
+    public Binding dashboardInterviewResultBinding(
+            @Qualifier("dashboardInterviewResultQueue") Queue queue,
+            DirectExchange careerExchange) {
+
+        return BindingBuilder.bind(queue)
+                .to(careerExchange)
+                .with(INTERVIEW_RESULT);
     }
 
     @Bean

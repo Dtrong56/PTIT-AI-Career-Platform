@@ -28,6 +28,14 @@ public class RabbitMQConfig {
 
     public static final String AI_ANALYSIS_QUEUE = "ai.analysis.queue";
 
+    public static final String AI_INTERVIEW_QUESTION_QUEUE = "ai.interview.question.queue";
+
+    public static final String AI_INTERVIEW_STT_QUEUE = "ai.interview.stt.queue";
+
+    public static final String AI_INTERVIEW_EVALUATION_QUEUE = "ai.interview.evaluation.queue";
+
+    public static final String AI_INTERVIEW_REPORT_QUEUE = "ai.interview.report.queue";
+
     @Bean
     public DirectExchange careerExchange() {
         return new DirectExchange(EXCHANGE, true, false);
@@ -50,6 +58,26 @@ public class RabbitMQConfig {
     @Bean
     public Queue aiAnalysisQueue() {
         return QueueBuilder.durable(AI_ANALYSIS_QUEUE).build();
+    }
+
+    @Bean
+    public Queue aiInterviewQuestionQueue() {
+        return QueueBuilder.durable(AI_INTERVIEW_QUESTION_QUEUE).build();
+    }
+
+    @Bean
+    public Queue aiInterviewSttQueue() {
+        return QueueBuilder.durable(AI_INTERVIEW_STT_QUEUE).build();
+    }
+
+    @Bean
+    public Queue aiInterviewEvaluationQueue() {
+        return QueueBuilder.durable(AI_INTERVIEW_EVALUATION_QUEUE).build();
+    }
+
+    @Bean
+    public Queue aiInterviewReportQueue() {
+        return QueueBuilder.durable(AI_INTERVIEW_REPORT_QUEUE).build();
     }
 
     // =========================
@@ -87,6 +115,50 @@ public class RabbitMQConfig {
                 .bind(aiAnalysisQueue)
                 .to(careerExchange)
                 .with(RoutingKeys.CV_ANALYSIS_REQUEST);
+    }
+
+    @Bean
+    public Binding interviewQuestionBinding(
+            Queue aiInterviewQuestionQueue,
+            DirectExchange careerExchange) {
+
+        return BindingBuilder
+                .bind(aiInterviewQuestionQueue)
+                .to(careerExchange)
+                .with(RoutingKeys.INTERVIEW_QUESTION_REQUEST);
+    }
+
+    @Bean
+    public Binding interviewSttBinding(
+            Queue aiInterviewSttQueue,
+            DirectExchange careerExchange) {
+
+        return BindingBuilder
+                .bind(aiInterviewSttQueue)
+                .to(careerExchange)
+                .with(RoutingKeys.INTERVIEW_STT_REQUEST);
+    }
+
+    @Bean
+    public Binding interviewEvaluationBinding(
+            Queue aiInterviewEvaluationQueue,
+            DirectExchange careerExchange) {
+
+        return BindingBuilder
+                .bind(aiInterviewEvaluationQueue)
+                .to(careerExchange)
+                .with(RoutingKeys.INTERVIEW_EVALUATION_REQUEST);
+    }
+
+    @Bean
+    public Binding interviewReportBinding(
+            Queue aiInterviewReportQueue,
+            DirectExchange careerExchange) {
+
+        return BindingBuilder
+                .bind(aiInterviewReportQueue)
+                .to(careerExchange)
+                .with(RoutingKeys.INTERVIEW_REPORT_REQUEST);
     }
 
     // =========================
