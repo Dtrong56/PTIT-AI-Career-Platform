@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import '../../../styles/dashboard.css'
 import CVJDAnalysisPage from './CVJDAnalysisPage'
+import AIInterviewPage from './AIInterviewPage'
 import StudentOverviewPage from './StudentOverviewPage'
 import AnalysisHistoryPage from './AnalysisHistoryPage'
 
@@ -11,6 +12,7 @@ const menuItems = [
     { id: 'cv', label: 'Quản lý CV' },
     { id: 'jd', label: 'Quản lý JD' },
     { id: 'analysis', label: 'Phân tích CV-JD' },
+    { id: 'interview', label: 'Phỏng vấn AI' },
     { id: 'history', label: 'Lịch sử phân tích' },
 ]
 
@@ -144,6 +146,8 @@ function StudentDashboardPage({ onLogout, accessToken }) {
             return <CVJDAnalysisPage accessToken={accessToken} />
         }
 
+        if (activeMenu === 'interview') {
+            return <AIInterviewPage accessToken={accessToken} />
         if (activeMenu === 'history') {
             return <AnalysisHistoryPage accessToken={accessToken} />
         }

@@ -3,6 +3,7 @@ package com.ptit.dashboard_service.messaging;
 import com.ptit.dashboard_service.config.RabbitMQConfig;
 import com.ptit.dashboard_service.messaging.dto.CVAddRequest;
 import com.ptit.dashboard_service.messaging.dto.DashboardAnalysisResult;
+import com.ptit.dashboard_service.messaging.dto.DashboardInterviewResult;
 import com.ptit.dashboard_service.messaging.dto.JDAddRequest;
 import com.ptit.dashboard_service.service.DashboardAggregationService;
 import org.springframework.amqp.rabbit.annotation.RabbitListener;
@@ -40,5 +41,13 @@ public class DashboardMessageConsumer {
     @RabbitListener(queues = RabbitMQConfig.DASHBOARD_ANALYSIS_RESULT_QUEUE)
     public void consumeAnalysisResult(DashboardAnalysisResult result) {
         aggregationService.handleAnalysisResult(result);
+    }
+
+    /**
+     * Nhận điểm phiên AI Mock Interview đã hoàn thành từ Core Service.
+     */
+    @RabbitListener(queues = RabbitMQConfig.DASHBOARD_INTERVIEW_RESULT_QUEUE)
+    public void consumeInterviewResult(DashboardInterviewResult result) {
+        aggregationService.handleInterviewResult(result);
     }
 }

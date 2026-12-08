@@ -22,6 +22,12 @@ public class MatchScoreCalculator {
             double skillScore,
             boolean hasSkills) {
 
+        if (Math.abs(
+                SEMANTIC_WEIGHT + SKILL_WEIGHT - 1.0) > 1e-9) {
+            throw new IllegalStateException(
+                    "Scoring weights must sum to 1.");
+        }
+
         validateScore(semanticScore, "semanticScore");
         validateScore(skillScore, "skillScore");
 
