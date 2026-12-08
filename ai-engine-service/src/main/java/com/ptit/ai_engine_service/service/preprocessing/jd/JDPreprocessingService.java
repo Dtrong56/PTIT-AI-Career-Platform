@@ -73,6 +73,7 @@ public class JDPreprocessingService {
                                         "Gemini returned an empty extraction result.");
                 }
 
+                log.info("[STEP 1] Extracted JD JSON:\n{}", extractedJson);
                 log.info("[STEP 1] Extraction successful. Result length={} characters",
                                 extractedJson.length());
 

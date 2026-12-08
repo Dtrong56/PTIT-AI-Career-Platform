@@ -3,6 +3,7 @@ import '../../../styles/dashboard.css'
 import CVJDAnalysisPage from './CVJDAnalysisPage'
 import AIInterviewPage from './AIInterviewPage'
 import StudentOverviewPage from './StudentOverviewPage'
+import AnalysisHistoryPage from './AnalysisHistoryPage'
 
 import { getStudentDashboard } from '../services/studentDashboardService'
 
@@ -147,6 +148,8 @@ function StudentDashboardPage({ onLogout, accessToken }) {
 
         if (activeMenu === 'interview') {
             return <AIInterviewPage accessToken={accessToken} />
+        if (activeMenu === 'history') {
+            return <AnalysisHistoryPage accessToken={accessToken} />
         }
 
         return (

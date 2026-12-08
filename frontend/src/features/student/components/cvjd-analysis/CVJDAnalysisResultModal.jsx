@@ -6,45 +6,94 @@ function CVJDAnalysisResultModal({ cv, jd, analysis, onClose }) {
 
     const skillGaps = analysis?.skillGaps || []
 
-    const matchedSkills = skillGaps.filter(
-        (skill) => skill.matchStatus === 'MATCHED'
+    // Các skill độc lập và các nhóm OR được xử lý riêng.
+    const independentSkills = []
+    const orGroupsMap = new Map()
+
+    skillGaps.forEach((skill) => {
+        if (
+            skill.requirementGroup &&
+            skill.requirementOperator === 'OR'
+        ) {
+            const groupKey = skill.requirementGroup
+
+            if (!orGroupsMap.has(groupKey)) {
+                orGroupsMap.set(groupKey, [])
+            }
+
+            orGroupsMap.get(groupKey).push(skill)
+        } else {
+            // requirementGroup == null hoặc không phải OR:
+            // tiếp tục đánh giá như skill độc lập.
+            independentSkills.push(skill)
+        }
+    })
+
+    // Chuyển các nhóm OR thành từng yêu cầu duy nhất.
+    const orGroups = Array.from(orGroupsMap.entries()).map(
+        ([groupName, skills]) => {
+            const matchedSkill = skills.find(
+                (skill) => skill.matchStatus === 'MATCHED'
+            )
+
+            return {
+                kind: 'or-group',
+                groupName,
+                skills,
+                matchedSkill,
+                isMatched: Boolean(matchedSkill),
+            }
+        }
     )
 
-    const partialSkills = skillGaps.filter(
-        (skill) => skill.matchStatus === 'PARTIAL'
-    )
+    // Mỗi skill độc lập là một mục riêng.
+    // Mỗi nhóm OR cũng chỉ là một mục duy nhất.
+    const matchedSkills = [
+        ...independentSkills
+            .filter((skill) => skill.matchStatus === 'MATCHED')
+            .map((skill) => ({ kind: 'skill', skill })),
+        ...orGroups.filter((group) => group.isMatched),
+    ]
 
-    const missingSkills = skillGaps.filter(
-        (skill) => skill.matchStatus === 'MISSING'
-    )
+    const improvementSkills = [
+        ...independentSkills
+            .filter((skill) =>
+                ['PARTIAL', 'MISSING'].includes(skill.matchStatus)
+            )
+            .map((skill) => ({ kind: 'skill', skill })),
+        ...orGroups.filter((group) => !group.isMatched),
+    ]
 
-    const unclearSkills = skillGaps.filter(
+    // UNCLEAR độc lập được tách riêng.
+    // Nhóm OR không có MATCHED vẫn được tính là chưa đáp ứng,
+    // kể cả khi một thành viên trong nhóm có trạng thái UNCLEAR.
+    const unclearSkills = independentSkills.filter(
         (skill) => skill.matchStatus === 'UNCLEAR'
     )
 
-    const improvementSkills = [
-        ...partialSkills,
-        ...missingSkills,
-    ]
 
     const scoreLevel =
-        matchScore >= 80
-            ? 'Cao'
-            : matchScore >= 60
-                ? 'Khá'
-                : 'Thấp'
+        matchScore >= 80 ? 'Cao' :
+        matchScore >= 60 ? 'Khá' : 'Thấp'
 
-    const formatScore = (score) => {
+    // Match Score: Backend trả về thang 0-100
+    const formatMatchScore = (score) => {
         if (score === null || score === undefined) return '--'
         return `${Number(score).toFixed(1)}%`
     }
 
+    // Semantic Score, Skill Score, từng skill: Backend trả về thang 0-1
+    const formatRatioScore = (score) => {
+        if (score === null || score === undefined) return '--'
+        return `${(Number(score) * 100).toFixed(1)}%`
+    }
+    
     const getStatusLabel = (status) => {
         const labels = {
             MATCHED: 'Đã đáp ứng',
             PARTIAL: 'Đáp ứng một phần',
             MISSING: 'Chưa đáp ứng',
-            UNCLEAR: 'Chưa đủ thông tin',
+            UNCLEAR: 'Cần bổ sung minh chứng',
         }
 
         return labels[status] || 'Chưa xác định'
@@ -124,7 +173,7 @@ function CVJDAnalysisResultModal({ cv, jd, analysis, onClose }) {
                         <div className="cvjd-score-circle">
                             <div>
                                 <strong>
-                                    {formatScore(matchScore)}
+                                    {formatMatchScore(matchScore)}
                                 </strong>
                                 <span>Match Score</span>
                             </div>
@@ -167,7 +216,7 @@ function CVJDAnalysisResultModal({ cv, jd, analysis, onClose }) {
 
                                 <div className="cvjd-skill-item">
                                     <strong>
-                                        {formatScore(semanticScore)}
+                                        {formatRatioScore(semanticScore)}
                                     </strong>
                                     <p>
                                         Mức độ tương đồng về ngữ nghĩa
@@ -183,7 +232,7 @@ function CVJDAnalysisResultModal({ cv, jd, analysis, onClose }) {
 
                                 <div className="cvjd-skill-item">
                                     <strong>
-                                        {formatScore(skillScore)}
+                                        {formatRatioScore(skillScore)}
                                     </strong>
                                     <p>
                                         Mức độ đáp ứng các kỹ năng
@@ -226,39 +275,95 @@ function CVJDAnalysisResultModal({ cv, jd, analysis, onClose }) {
                                             Chưa có kỹ năng được xác định
                                             là phù hợp.
                                         </p>
-                                    ) : (
-                                        matchedSkills.map((skill) => (
-                                            <div
-                                                className="cvjd-skill-item"
-                                                key={skill.skillGapId}
-                                            >
-                                                <div>
-                                                    <strong>
-                                                        {skill.skillName}
-                                                    </strong>
-                                                    <span>{getSkillTypeLabel(skill.type)}</span>
+                                        ) : (matchedSkills.map((item) => {
+                                            // Trường hợp nhóm OR đã được đáp ứng.                                            
+                                            if (item.kind === 'or-group') {
+                                                const { groupName, skills, matchedSkill } = item
 
-                                                    <span>
-                                                        {getStatusLabel(
-                                                            skill.matchStatus
+                                                return (
+                                                    <div
+                                                        className="cvjd-or-group"
+                                                        key={`or-${groupName}`}
+                                                    >
+                                                        <div className="cvjd-or-group-header">
+                                                            <div className="cvjd-or-group-title">
+                                                                <strong>Nhóm yêu cầu</strong>
+                                                                <span>{groupName}</span>
+                                                            </div>
+
+                                                            <span className="cvjd-or-status">
+                                                                <span className="cvjd-or-status-dot"></span>
+                                                                Đã đáp ứng
+                                                            </span>
+                                                        </div>
+
+                                                        <div className="cvjd-or-group-content">
+                                                            <p className="cvjd-or-description">
+                                                                JD yêu cầu ít nhất một trong các kỹ năng sau:
+                                                            </p>
+
+                                                            <div className="cvjd-or-skills">
+                                                                {skills.map((skill) => (
+                                                                    <span
+                                                                        key={skill.skillGapId}
+                                                                        className={`cvjd-or-skill ${
+                                                                            skill.matchStatus === 'MATCHED'
+                                                                                ? 'selected'
+                                                                                : ''
+                                                                        }`}
+                                                                    >
+                                                                        {skill.skillName}
+
+                                                                        {skill.matchStatus === 'MATCHED' && (
+                                                                            <span className="cvjd-or-check">✓</span>
+                                                                        )}
+                                                                    </span>
+                                                                ))}
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="cvjd-or-result">
+                                                            <span className="cvjd-or-result-label">
+                                                                Kỹ năng đáp ứng
+                                                            </span>
+
+                                                            <strong>{matchedSkill.skillName}</strong>
+                                                        </div>
+
+                                                        {matchedSkill.evidence && (
+                                                            <div className="cvjd-or-evidence">
+                                                                <span>Minh chứng:</span> {matchedSkill.evidence}
+                                                            </div>
                                                         )}
-                                                    </span>
-                                                </div>
+                                                    </div>
+                                                )
+                                            }
 
-                                                {skill.score !== null &&
-                                                    skill.score !== undefined && (
-                                                        <p>
-                                                            Điểm: {formatScore(skill.score)}
-                                                        </p>
+
+                                            // Trường hợp skill độc lập.
+                                            const skill = item.skill
+
+                                            return (
+                                                <div
+                                                    className="cvjd-skill-item"
+                                                    key={skill.skillGapId}
+                                                >
+                                                    <div>
+                                                        <strong>{skill.skillName}</strong>
+                                                        <span>{getSkillTypeLabel(skill.type)}</span>
+                                                        <span>{getStatusLabel(skill.matchStatus)}</span>
+                                                    </div>
+
+                                                    {skill.score !== null && skill.score !== undefined && (
+                                                        <p>Điểm: {formatRatioScore(skill.score)}</p>
                                                     )}
 
-                                                {skill.evidence && (
-                                                    <p>
-                                                        Minh chứng: {skill.evidence}
-                                                    </p>
-                                                )}
-                                            </div>
-                                        ))
+                                                    {skill.evidence && (
+                                                        <p>Minh chứng: {skill.evidence}</p>
+                                                    )}
+                                                </div>
+                                            )
+                                        })
                                     )}
                                 </div>
 
@@ -274,42 +379,80 @@ function CVJDAnalysisResultModal({ cv, jd, analysis, onClose }) {
                                             Không có kỹ năng nào được đánh dấu cần cải thiện.
                                         </p>
                                     ) : (
-                                        improvementSkills.map((skill) => (
-                                            <div
-                                                className="cvjd-skill-item"
-                                                key={skill.skillGapId}
-                                            >
-                                                <div>
-                                                    <strong>{skill.skillName}</strong>
+                                        improvementSkills.map((item) => {
+                                            // Nhóm OR không có bất kỳ skill MATCHED nào.
+                                            if (item.kind === 'or-group') {
+                                                const { groupName, skills } = item
 
-                                                    <span>
-                                                        {getStatusLabel(skill.matchStatus)}
-                                                        {' · '}
-                                                        {getSkillTypeLabel(skill.type)}
-                                                    </span>
-                                                </div>
+                                                return (
+                                                    <div
+                                                        className="cvjd-skill-item"
+                                                        key={`or-${groupName}`}
+                                                    >
+                                                        <div>
+                                                            <strong>Nhóm yêu cầu: {groupName}</strong>
 
-                                                {skill.score !== null &&
-                                                    skill.score !== undefined && (
-                                                        <p>
-                                                            Điểm: {formatScore(skill.score)}
-                                                        </p>
+                                                            <span>Chưa đáp ứng</span>
+
+                                                            <p>
+                                                                JD yêu cầu đáp ứng ít nhất một trong
+                                                                các kỹ năng sau:
+                                                            </p>
+
+                                                            {skills.map((skill) => (
+                                                                <div key={skill.skillGapId}>
+                                                                    <strong>{skill.skillName}</strong>
+
+                                                                    <span>
+                                                                        {' · '}
+                                                                        {getStatusLabel(skill.matchStatus)}
+                                                                    </span>
+
+                                                                    {skill.evidence && (
+                                                                        <p>Minh chứng: {skill.evidence}</p>
+                                                                    )}
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                )
+                                            }
+
+                                            // Skill độc lập PARTIAL hoặc MISSING.
+                                            const skill = item.skill
+
+                                            return (
+                                                <div
+                                                    className="cvjd-skill-item"
+                                                    key={skill.skillGapId}
+                                                >
+                                                    <div>
+                                                        <strong>{skill.skillName}</strong>
+
+                                                        <span>
+                                                            {getStatusLabel(skill.matchStatus)}
+                                                            {' · '}
+                                                            {getSkillTypeLabel(skill.type)}
+                                                        </span>
+                                                    </div>
+
+                                                    {skill.score !== null && skill.score !== undefined && (
+                                                        <p>Điểm: {formatRatioScore(skill.score)}</p>
                                                     )}
 
-                                                {skill.evidence && (
-                                                    <p>
-                                                        Minh chứng: {skill.evidence}
-                                                    </p>
-                                                )}
-                                            </div>
-                                        ))
+                                                    {skill.evidence && (
+                                                        <p>Minh chứng: {skill.evidence}</p>
+                                                    )}
+                                                </div>
+                                            )
+                                        })
                                     )}
                                 </div>
 
                                 {unclearSkills.length > 0 && (
                                     <div className="cvjd-skill-card">
                                         <div className="cvjd-skill-card-heading">
-                                            <h4>Chưa đủ thông tin đánh giá</h4>
+                                            <h4>Cần bổ sung minh chứng</h4>
                                             <span>{unclearSkills.length}</span>
                                         </div>
 
