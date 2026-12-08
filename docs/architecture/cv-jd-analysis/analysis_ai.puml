@@ -1,0 +1,313 @@
+Dựa trên source code AI Engine bạn vừa gửi, mình tách luồng phân tích kỹ thuật thành **5 sơ đồ PlantUML nhỏ**, tập trung vào quá trình AI Engine nhận job từ Core Service, xử lý CV/JD và trả kết quả phân tích về Core.
+
+Các sơ đồ được chia theo từng trách nhiệm để khi đưa vào báo cáo không bị quá dài hoặc khó đọc.
+
+## **1. Receive Analysis Request – Tiếp nhận yêu cầu từ Core**
+
+Mô tả `CVAnalysisConsumer` nhận message từ RabbitMQ, gọi service phân tích và gửi kết quả trở lại Core. Nếu quá trình phân tích phát sinh lỗi, consumer tạo kết quả thất bại rồi vẫn gửi về Core.
+
+```
+@startuml
+title AI Engine - Receive Analysis Request
+
+participant "Core Service" as Core
+queue RabbitMQ
+participant "CVAnalysisConsumer" as Consumer
+participant "CVJDAnalysisService" as AnalysisService
+participant "AIMessagePublisher" as Publisher
+
+Core -> RabbitMQ: Publish CV_ANALYSIS_REQUEST
+RabbitMQ -> Consumer: Deliver CVAnalysisRequest
+
+Consumer -> Consumer: Extract analysisId
+Consumer -> Consumer: Record startTime
+
+Consumer -> Consumer: Validate request != null
+
+alt Request is valid
+    Consumer -> AnalysisService: analyze(request)
+    AnalysisService --> Consumer: CVAnalysisResult
+else Request is null
+    Consumer -> Consumer: Throw IllegalArgumentException
+end
+
+alt Analysis succeeds
+    Consumer -> Consumer: Log analysis completed
+else Analysis throws exception
+    Consumer -> Consumer: Create CVAnalysisResult\n(success = false)
+end
+
+Consumer -> Publisher: sendCVAnalysisResult(result)
+Publisher -> RabbitMQ: Publish CV_ANALYSIS_COMPLETED
+RabbitMQ -> Core: Deliver CVAnalysisResult
+
+@enduml
+```
+
+## **2. CVJDAnalysisService – Điều phối quá trình phân tích**
+
+Đây là luồng xử lý trung tâm trong `CVJDAnalysisService.analyze()`. Service kiểm tra dữ liệu, sau đó gọi hai module chính: tính độ tương đồng ngữ nghĩa và phân tích khoảng cách kỹ năng. Cuối cùng, kết hợp hai điểm số để tính điểm phù hợp tổng thể.
+
+```
+@startuml
+title AI Engine - Analysis Orchestration
+
+participant "CVAnalysisConsumer" as Consumer
+participant "CVJDAnalysisService" as AnalysisService
+participant "ObjectMapper" as Mapper
+participant "SimilarityService" as Similarity
+participant "SkillGapService" as SkillGap
+participant "MatchScoreCalculator" as Calculator
+
+Consumer -> AnalysisService: analyze(request)
+
+AnalysisService -> AnalysisService: validateRequest(request)
+
+AnalysisService -> Mapper: readTree(structuredJd)
+Mapper --> AnalysisService: JD JSON
+
+AnalysisService -> AnalysisService: hasValidSkills(jd)
+
+AnalysisService -> Similarity: calculateSimilarity(structuredCv,\nstructuredJd)
+Similarity --> AnalysisService: semanticScore
+
+AnalysisService -> SkillGap: analyze(structuredCv,\nstructuredJd)
+SkillGap --> AnalysisService: skillScore, skillGaps
+
+AnalysisService -> Calculator: calculate(semanticScore,\nskillScore, hasSkills)
+Calculator --> AnalysisService: matchScore
+
+AnalysisService -> AnalysisService: Create CVAnalysisResult
+AnalysisService --> Consumer: Return result
+
+@enduml
+```
+
+## **3. Similarity Analysis – Tính độ tương đồng ngữ nghĩa**
+
+Sơ đồ này mô tả cách `SimilarityService` xây dựng nội dung đại diện từ CV và JD, tạo embedding bằng `EmbeddingModel`, rồi tính cosine similarity và chuẩn hóa thành semantic score.
+
+```
+@startuml
+title AI Engine - Semantic Similarity Analysis
+
+participant "CVJDAnalysisService" as AnalysisService
+participant "SimilarityService" as Similarity
+participant "ObjectMapper" as Mapper
+participant "EmbeddingModel" as Embedding
+
+AnalysisService -> Similarity: calculateSimilarity(CV, JD)
+
+Similarity -> Mapper: Parse structured CV
+Mapper --> Similarity: CV JSON
+
+Similarity -> Similarity: Build CV representative text
+note right of Similarity
+Skills
+Experience
+Projects
+Certifications
+Education Majors
+end note
+
+Similarity -> Mapper: Parse structured JD
+Mapper --> Similarity: JD JSON
+
+Similarity -> Similarity: Build JD representative text
+note right of Similarity
+Job Title
+Required Skills
+Preferred Skills
+Responsibilities
+Qualifications
+end note
+
+Similarity -> Similarity: Validate representative texts
+
+Similarity -> Embedding: embed(cvText)
+Embedding --> Similarity: CV embedding vector
+
+Similarity -> Embedding: embed(jdText)
+Embedding --> Similarity: JD embedding vector
+
+Similarity -> Similarity: Calculate cosine similarity
+Similarity -> Similarity: Normalize semantic score
+
+note right of Similarity
+Normalization:
+MIN_COSINE = 0.40
+MAX_COSINE = 0.85
+
+Result is clamped to [0, 1]
+end note
+
+Similarity --> AnalysisService: SimilarityResult
+
+@enduml
+```
+
+## **4. Skill Gap Preparation – Trích xuất kỹ năng và tạo embedding**
+
+Sơ đồ này tập trung vào giai đoạn chuẩn bị dữ liệu trong `SkillGapService`: đọc kỹ năng từ JD, trích xuất kỹ năng ứng viên từ CV và tạo embedding cho các kỹ năng để phục vụ bước so khớp.
+
+```
+@startuml
+title AI Engine - Skill Gap Preparation
+
+participant "CVJDAnalysisService" as AnalysisService
+participant "SkillGapService" as SkillGap
+participant "ObjectMapper" as Mapper
+participant "SkillNormalizationService" as Normalization
+participant "SimilarityService" as Similarity
+participant "EmbeddingModel" as Embedding
+
+AnalysisService -> SkillGap: analyze(structuredCv,\nstructuredJd)
+
+SkillGap -> Mapper: Parse structured CV and JD
+Mapper --> SkillGap: CV JSON, JD JSON
+
+SkillGap -> SkillGap: Read JD skills
+
+alt JD skills is not an array
+    SkillGap --> AnalysisService: Empty skill gaps,\nskillScore = 0
+else JD skills is an array
+    SkillGap -> SkillGap: extractCVSkills()
+
+    note right of SkillGap
+    Extract candidates and evidence from:
+    - Explicit CV skills
+    - Experience technologies
+    - Project technologies
+    - Experience descriptions
+    - Project descriptions
+    - Summary
+    - Education
+    end note
+
+    loop Each extracted CV skill
+        SkillGap -> Normalization: normalize(skillName, null)
+        Normalization --> SkillGap: Normalized skill
+    end
+
+    SkillGap -> SkillGap: buildSkillEmbeddings()
+
+    loop Each unique CV skill
+        SkillGap -> Similarity: embedSkill(skill)
+        Similarity -> Embedding: embed(skill)
+        Embedding --> Similarity: Skill vector
+        Similarity --> SkillGap: CV skill embedding
+    end
+
+    loop Each JD skill
+        SkillGap -> Normalization: normalize(skillName, null)
+        Normalization --> SkillGap: Normalized skill
+
+        opt Embedding not already cached
+            SkillGap -> Similarity: embedSkill(skill)
+            Similarity -> Embedding: embed(skill)
+            Embedding --> Similarity: Skill vector
+            Similarity --> SkillGap: JD skill embedding
+        end
+    end
+
+    SkillGap --> SkillGap: Prepared skill candidates\nand embedding map
+end
+
+@enduml
+```
+
+## **5. Skill Matching & Scoring – So khớp kỹ năng và tính điểm**
+
+Đây là bước đánh giá từng kỹ năng trong JD bằng ba phương pháp theo thứ tự: exact matching, hierarchical matching và semantic matching. Sau đó, hệ thống tổng hợp điểm theo loại kỹ năng và nhóm điều kiện OR.
+
+```
+@startuml
+title AI Engine - Skill Matching and Scoring
+
+participant "SkillGapService" as SkillGap
+participant "SkillNormalizationService" as Normalization
+participant "SkillHierarchy" as Hierarchy
+participant "SimilarityService" as Similarity
+
+loop Each JD skill
+    SkillGap -> Normalization: normalize(jdSkill)
+    Normalization --> SkillGap: normalizedJD
+
+    SkillGap -> SkillGap: Exact matching against CV skills
+
+    alt Exact match with evidence
+        SkillGap -> SkillGap: MATCHED (score = 1.0)
+    else Exact match without evidence
+        SkillGap -> SkillGap: UNCLEAR (score = 0.0)
+    else No exact match
+        SkillGap -> Hierarchy: isPartialMatch(jdSkill, cvSkill)
+        Hierarchy --> SkillGap: Related skill result
+
+        alt Related CV skill with evidence
+            SkillGap -> SkillGap: PARTIAL (score = 0.5)
+        else Related skill without evidence
+            SkillGap -> SkillGap: UNCLEAR (score = 0.0)
+        else No hierarchical match
+            SkillGap -> SkillGap: Find best semantic candidate
+
+            loop Each CV skill candidate
+                SkillGap -> Similarity: calculateCosineSimilarity(\njdVector, cvVector)
+                Similarity --> SkillGap: Cosine similarity
+            end
+
+            alt Best similarity >= 0.75 and has evidence
+                SkillGap -> SkillGap: MATCHED (score = 1.0)
+            else Best similarity >= 0.75 without evidence
+                SkillGap -> SkillGap: UNCLEAR (score = 0.0)
+            else No candidate reaches threshold
+                SkillGap -> SkillGap: MISSING (score = 0.0)
+            end
+        end
+    end
+
+    SkillGap -> SkillGap: Create SkillGapResult
+    SkillGap -> SkillGap: Accumulate weighted score\nor OR-group score
+end
+
+SkillGap -> SkillGap: Aggregate OR groups\nusing maximum score
+SkillGap -> SkillGap: Calculate skillScore
+
+note right of SkillGap
+Weights:
+REQUIRED = 1.0
+PREFERRED = 0.5
+
+Each OR group contributes
+only its highest score.
+end note
+
+SkillGap --> SkillGap: Return skillGaps, skillScore
+
+@enduml
+```
+
+## **Tổng quan các sơ đồ trong báo cáo**
+
+| Sơ đồ | Nội dung chính                           |
+| ----- | ---------------------------------------- |
+| 1     | Nhận job và gửi kết quả về Core          |
+| 2     | Điều phối toàn bộ quá trình phân tích    |
+| 3     | Tính điểm tương đồng ngữ nghĩa           |
+| 4     | Trích xuất kỹ năng và tạo embedding      |
+| 5     | So khớp kỹ năng và tính điểm Skill Score |
+
+**Lưu ý về thuật toán:** Điểm `semanticScore` được chuẩn hóa về khoảng `[0, 1]`. Điểm `matchScore` được tính với trọng số 50% semantic và 50% skill nếu JD có kỹ năng hợp lệ; nếu JD không có kỹ năng hợp lệ thì chỉ dùng semantic score.&#x20;
+
+New Text Document(2).txt
+
+New Text Document(2).txt
+
+
+
+Các bước so khớp, ngưỡng semantic `0.75`, trọng số REQUIRED/PREFERRED và cách tính nhóm OR đều được thể hiện theo logic trong source code.&#x20;
+
+New Text Document(2).txt
+
+New Text Document(2).txt
+
+New Text Document(2).txt

@@ -1,0 +1,104 @@
+
+@startuml
+title Microservice - View CV-JD Analysis History
+
+autonumber
+
+actor "Student" as Student
+participant "Frontend" as FE
+participant "API Gateway" as Gateway
+participant "Core Platform Service" as Core
+database "Core Database" as DB
+
+Student -> FE: Truy cập trang lịch sử phân tích
+FE -> Gateway: GET /api/core/analyses
+Gateway -> Core: Forward GET /api/core/analyses
+
+activate Core
+
+Core -> DB: Truy vấn Analysis theo studentId
+DB --> Core: Danh sách Analysis và SkillGaps
+
+Core -> Core: Mapping thành List<AnalysisResponse>
+Core --> Gateway: List<AnalysisResponse>
+deactivate Core
+
+Gateway --> FE: HTTP 200 OK + AnalysisResponse[]
+FE -> FE: Lưu danh sách lịch sử phân tích
+FE -> Student: Hiển thị danh sách Analysis
+
+opt Sinh viên xem chi tiết một lượt phân tích
+    Student -> FE: Chọn một Analysis
+    FE -> FE: Tìm Analysis theo analysisId\ntrong danh sách đã nhận
+    FE -> FE: Lấy thông tin điểm số và SkillGaps
+    FE -> Student: Hiển thị chi tiết kết quả phân tích
+
+    note right of FE
+      Không gọi API mới.
+      Dữ liệu chi tiết đã có
+      trong AnalysisResponse.
+    end note
+end
+
+@enduml
+
+
+@startuml
+title Core Platform Service - Get Student Analysis History
+
+autonumber
+
+participant "AnalysisController" as Controller
+participant "CurrentUser" as CurrentUser
+participant "AnalysisService" as Service
+participant "AnalysisServiceImpl" as ServiceImpl
+database "AnalysisRepository" as AnalysisRepo
+
+Controller -> CurrentUser: getStudentId()
+CurrentUser --> Controller: studentId
+
+Controller -> Service: getAnalyses(studentId)
+Service -> ServiceImpl: getAnalyses(studentId)
+
+activate ServiceImpl
+
+alt studentId == null
+    ServiceImpl --> Service: Throw IllegalArgumentException
+    Service --> Controller: Propagate exception
+else studentId hợp lệ
+
+    ServiceImpl -> AnalysisRepo: findByStudentId(studentId)
+    AnalysisRepo --> ServiceImpl: List<Analysis>
+
+    loop Với từng Analysis
+        ServiceImpl -> ServiceImpl: toResponse(analysis)
+
+        alt analysis.skillGaps == null
+            ServiceImpl -> ServiceImpl: skillGaps = emptyList()
+        else Có SkillGaps
+            loop Với từng SkillGap
+                ServiceImpl -> ServiceImpl: toSkillGapResponse(skillGap)
+            end
+        end
+
+        ServiceImpl -> ServiceImpl: Tạo AnalysisResponse
+        note right of ServiceImpl
+          analysisId
+          cvId, jdId
+          status
+          matchScore
+          semanticScore
+          skillScore
+          createdAt, completedAt
+          skillGaps
+        end note
+    end
+
+    ServiceImpl -> ServiceImpl: Tạo List<AnalysisResponse>
+    ServiceImpl --> Service: Trả danh sách kết quả
+    Service --> Controller: List<AnalysisResponse>
+end
+
+deactivate ServiceImpl
+
+@enduml

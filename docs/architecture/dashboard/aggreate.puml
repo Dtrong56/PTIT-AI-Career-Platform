@@ -1,0 +1,120 @@
+@startuml
+title Dashboard Service - Receive Analysis Result and Aggregate Statistics
+
+autonumber
+
+participant "Core Service" as Core
+queue "RabbitMQ" as MQ
+participant "Dashboard Message Consumer" as Consumer
+participant "DashboardAggregationService" as Aggregation
+database "StudentDashboardStatsRepository" as StudentRepo
+database "StudentPositionMatchStatsRepository" as PositionRepo
+database "FacultyDashboardStatsRepository" as FacultyRepo
+database "SkillGapStatisticsRepository" as SkillRepo
+
+Core -> MQ: Publish DashboardAnalysisResult
+MQ -> Consumer: Deliver analysis result message
+Consumer -> Aggregation: handleAnalysisResult(result)
+
+activate Aggregation
+
+alt Result == null
+    Aggregation --> Consumer: Return
+else studentId == null
+    Aggregation --> Consumer: Return
+else status != COMPLETED
+    Aggregation --> Consumer: Return
+else Result hợp lệ và COMPLETED
+
+    group 1. Cập nhật thống kê tổng quan sinh viên
+        Aggregation -> StudentRepo: findById(studentId)
+        StudentRepo --> Aggregation: StudentDashboardStats / empty
+
+        opt Chưa có bản ghi thống kê
+            Aggregation -> Aggregation: getOrCreateStudentStats()
+            note right of Aggregation
+                Khởi tạo thống kê mới:
+                totalCV = 0
+                totalJD = 0
+                totalAnalysis = 0
+            end note
+        end
+
+        Aggregation -> Aggregation: totalAnalysis += 1
+        Aggregation -> StudentRepo: save(studentStats)
+    end
+
+    group 2. Cập nhật thống kê theo vị trí công việc
+        Aggregation -> Aggregation: updateStudentPositionStats(result)
+
+        alt jdPosition null hoặc blank
+            note right of Aggregation: Bỏ qua thống kê theo vị trí
+        else matchScore == null
+            note right of Aggregation: Bỏ qua thống kê theo vị trí
+        else Có jdPosition và matchScore
+            Aggregation -> PositionRepo: findByStudentIdAndJdPosition(studentId, jdPosition)
+            PositionRepo --> Aggregation: PositionStats / empty
+
+            opt Chưa có bản ghi
+                Aggregation -> Aggregation: Tạo StudentPositionMatchStats mới
+                note right of Aggregation
+                    analysisCount = 0
+                    averageMatchScore = 0.0
+                end note
+            end
+
+            Aggregation -> Aggregation: newCount = oldCount + 1
+            Aggregation -> Aggregation: newAverage = (oldAverage * oldCount + matchScore) / newCount
+            Aggregation -> PositionRepo: save(positionStats)
+        end
+    end
+
+    group 3. Cập nhật thống kê toàn khoa
+        Aggregation -> FacultyRepo: findFirstByOrderByIdAsc()
+        FacultyRepo --> Aggregation: FacultyStats / empty
+
+        opt Chưa có bản ghi
+            Aggregation -> Aggregation: Tạo FacultyDashboardStats(0)
+        end
+
+        Aggregation -> Aggregation: totalCVAnalysis += 1
+        Aggregation -> FacultyRepo: save(facultyStats)
+    end
+
+    group 4. Cập nhật thống kê kỹ năng
+        Aggregation -> Aggregation: updateSkillGapStats(result.skillGaps())
+
+        alt skillGaps null hoặc empty
+            note right of Aggregation: Không cập nhật thống kê kỹ năng
+        else Có danh sách skillGaps
+            loop Với từng SkillGapItem
+                alt SkillGapItem null hoặc skillName null/blank
+                    note right of Aggregation: Bỏ qua phần tử không hợp lệ
+                else Skill hợp lệ
+                    Aggregation -> Aggregation: skillName = trim()
+                    Aggregation -> Aggregation: normalizedSkill = lowercase(Locale.ROOT)
+
+                    Aggregation -> SkillRepo: findByNormalizedSkill(normalizedSkill)
+                    SkillRepo --> Aggregation: SkillGapStatistics / empty
+
+                    opt Chưa có thống kê kỹ năng
+                        Aggregation -> Aggregation: Tạo SkillGapStatistics mới
+                        note right of Aggregation
+                            normalizedSkill = normalizedSkill
+                            skillName = skillName
+                            count = 0
+                        end note
+                    end
+
+                    Aggregation -> Aggregation: count += 1
+                    Aggregation -> SkillRepo: save(skillStats)
+                end
+            end
+        end
+    end
+
+    Aggregation --> Consumer: Complete
+end
+
+deactivate Aggregation
+@enduml

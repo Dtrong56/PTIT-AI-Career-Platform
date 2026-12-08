@@ -1,0 +1,136 @@
+
+@startuml
+title CV Preprocessing Sequence Diagram
+
+autonumber
+
+actor "Core System" as Core
+queue "RabbitMQ" as MQ
+participant "CVPreprocessingConsumer" as Consumer
+participant "CVPreprocessingService" as Preprocessing
+participant "CVExtractionService" as Extraction
+participant "CVStructuringService" as Structuring
+participant "Gemini API" as Gemini
+participant "CVNormalizationService" as Normalization
+participant "SkillNormalizationService" as SkillNorm
+participant "EmbeddingService" as Embedding
+participant "CVVectorService" as VectorService
+database "Qdrant" as Qdrant
+
+== Receive Request ==
+
+Core -> MQ: Publish CV_PREPROCESSING_REQUEST
+MQ -> Consumer: Deliver CVPreprocessingRequest
+Consumer -> Consumer: Extract cvId and log request
+
+Consumer -> Preprocessing: preprocess(request)
+
+== Validate Request ==
+
+Preprocessing -> Preprocessing: Validate cvId
+Preprocessing -> Preprocessing: Validate fileData
+
+alt Invalid request
+    Preprocessing --> Consumer: Throw validation exception
+else Valid request
+
+    == Extract Text ==
+
+    Preprocessing -> Extraction: extract(fileData)
+    Extraction -> Extraction: Load PDF using PDFBox
+    Extraction -> Extraction: Check encrypted PDF
+    Extraction -> Extraction: Extract text using PDFTextStripper
+    Extraction -> Extraction: Clean whitespace and null characters
+    Extraction --> Preprocessing: rawText
+
+    Preprocessing -> Preprocessing: Validate rawText
+
+    == Structure CV with Gemini ==
+
+    loop Retry up to 3 attempts on HTTP 5xx
+        Preprocessing -> Structuring: structure(rawText)
+        Structuring -> Structuring: Validate rawText
+        Structuring -> Gemini: Send CV extraction prompt
+        Gemini --> Structuring: Structured CV JSON
+        note right of Structuring
+          Retry only for HTTP 5xx.
+          Exponential backoff:
+          1s, 2s
+        end note
+    end
+
+    Structuring --> Preprocessing: extractedJson
+    Preprocessing -> Preprocessing: Validate extractedJson
+
+    == Normalize CV ==
+
+    Preprocessing -> Normalization: normalize(extractedJson)
+    Normalization -> Normalization: Parse JSON and remove Markdown fence
+    Normalization -> Normalization: Normalize personalInfo and CV sections
+    Normalization -> SkillNorm: Normalize skill names
+    SkillNorm --> Normalization: Normalized skills
+    Normalization -> Normalization: Validate and serialize normalized JSON
+    Normalization --> Preprocessing: structuredData
+
+    Preprocessing -> Preprocessing: Validate structuredData
+
+    == Create Semantic Documents ==
+
+    Preprocessing -> Embedding: createCVDocuments(cvId, structuredData)
+    Embedding -> Embedding: Parse normalized JSON
+    Embedding -> Embedding: Create SUMMARY document
+    Embedding -> Embedding: Create EDUCATION document
+    Embedding -> Embedding: Create EXPERIENCE document
+    Embedding -> Embedding: Create PROJECTS document
+    Embedding -> Embedding: Create SKILLS document
+    Embedding -> Embedding: Create CERTIFICATIONS document
+    Embedding -> Embedding: Create LANGUAGES document
+    Embedding -> Embedding: Remove empty documents
+    note right of Embedding
+      Personal contact information
+      is excluded from vectors.
+    end note
+    Embedding --> Preprocessing: List<Document>
+
+    Preprocessing -> Preprocessing: Validate documents are not empty
+
+    == Generate Embeddings and Save ==
+
+    Preprocessing -> VectorService: saveCVVectors(cvId, documents)
+    VectorService -> VectorService: Validate cvId and documents
+    VectorService -> VectorService: Generate old document IDs
+    VectorService -> Qdrant: Delete old CV vectors
+    Qdrant --> VectorService: Delete completed
+
+    loop Retry up to 3 attempts for retryable errors
+        VectorService -> Qdrant: Add documents\n(Generate embeddings and store vectors)
+        alt Storage successful
+            Qdrant --> VectorService: Success
+        else Retryable error
+            Qdrant --> VectorService: Temporary error
+            VectorService -> VectorService: Exponential backoff
+        else Non-retryable error
+            Qdrant --> VectorService: Error
+            VectorService --> Preprocessing: Throw exception
+        end
+    end
+
+    VectorService --> Preprocessing: Save completed
+
+    == Return Result ==
+
+    Preprocessing --> Consumer: CVPreprocessingResult\n(success = true, rawText, structuredData)
+
+end
+
+alt Preprocessing successful
+    Consumer -> Consumer: Log completed
+else Preprocessing failed
+    Consumer -> Consumer: Catch exception
+    Consumer -> Consumer: Create failed CVPreprocessingResult\n(success = false, errorMessage)
+end
+
+Consumer -> MQ: Publish CV_PREPROCESSING_COMPLETED
+MQ -> Core: Deliver CVPreprocessingResult
+
+@enduml
