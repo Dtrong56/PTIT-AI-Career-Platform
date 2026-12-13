@@ -148,6 +148,8 @@ function StudentDashboardPage({ onLogout, accessToken }) {
 
         if (activeMenu === 'interview') {
             return <AIInterviewPage accessToken={accessToken} />
+        }
+
         if (activeMenu === 'history') {
             return <AnalysisHistoryPage accessToken={accessToken} />
         }

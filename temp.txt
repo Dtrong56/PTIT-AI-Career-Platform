@@ -1,346 +1,925 @@
-package com.ptit.core_platform_service.controller;
+import { useEffect, useState } from 'react'
+import '../../../styles/dashboard.css'
+import CVJDAnalysisPage from './CVJDAnalysisPage'
+import AIInterviewPage from './AIInterviewPage'
+import StudentOverviewPage from './StudentOverviewPage'
+import AnalysisHistoryPage from './AnalysisHistoryPage'
 
-import com.ptit.core_platform_service.config.security.CurrentUser;
-import com.ptit.core_platform_service.dto.cv.CVDetailResponse;
-import com.ptit.core_platform_service.dto.cv.CVResponse;
-import com.ptit.core_platform_service.entity.enums.ProcessingStatus;
-import com.ptit.core_platform_service.service.CVService;
-import lombok.RequiredArgsConstructor;
+import { getStudentDashboard } from '../services/studentDashboardService'
 
-import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
+const menuItems = [
+    { id: 'overview', label: 'Tổng quan' },
+    { id: 'cv', label: 'Quản lý CV' },
+    { id: 'jd', label: 'Quản lý JD' },
+    { id: 'analysis', label: 'Phân tích CV-JD' },
+    { id: 'interview', label: 'Phỏng vấn AI' },
+    { id: 'history', label: 'Lịch sử phân tích' },
+]
 
-import java.util.List;
-import java.util.UUID;
+function DashboardOverview() {
+    return (
+        <section className="dashboard-overview">
+            <div className="dashboard-page-heading">
+                <h1>Trang dành cho Sinh viên</h1>
+                <p>
+                    Tổng quan quá trình phân tích CV
+                    và mức độ đáp ứng với các vị trí công việc.
+                </p>
+            </div>
 
-@RestController
-@RequestMapping("/api/core/cvs")
-@RequiredArgsConstructor
-public class CVController {
+            <section className="dashboard-stat-section">
+                <h2>Tổng quan hoạt động</h2>
 
-    private final CVService cvService;
+                <div className="dashboard-grid">
+                    <article className="dashboard-card">
+                        <h3>Số CV đã tải lên</h3>
+                        <p>--</p>
+                    </article>
 
-    /**
-     * POST /api/core/cvs
-     *
-     * Flow:
-     * Frontend
-     * -> API Gateway
-     * -> CVController
-     * -> CVService
-     * -> Save CV
-     * |-> CV_ADD_REQUEST -> Dashboard
-     * |
-     * └-> CV_PREPROCESSING_REQUEST -> AI Engine
-     */
-    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public CVResponse uploadCV(
-            @RequestPart("file") MultipartFile file) {
+                    <article className="dashboard-card">
+                        <h3>Số JD đã tải lên</h3>
+                        <p>--</p>
+                    </article>
 
-        String studentId = CurrentUser.getStudentId();
+                    <article className="dashboard-card">
+                        <h3>Lượt phân tích</h3>
+                        <p>--</p>
+                    </article>
 
-        if (studentId == null || studentId.isBlank()) {
-            throw new IllegalStateException(
-                    "Student ID not found in JWT");
+                    <article className="dashboard-card">
+                        <h3>Match Score trung bình</h3>
+                        <p>--</p>
+                    </article>
+                </div>
+            </section>
+        </section>
+    )
+}
+
+function StudentDashboardPage({ onLogout, accessToken }) {
+    const [activeMenu, setActiveMenu] = useState('overview')
+
+    const [dashboardData, setDashboardData] = useState(null)
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState('')
+    const [refreshKey, setRefreshKey] = useState(0)
+
+    useEffect(() => {
+        if (activeMenu !== 'overview') return
+
+        let isMounted = true
+
+        async function fetchDashboard() {
+            try {
+                setLoading(true)
+                setError('')
+
+                const data = await getStudentDashboard(accessToken)
+
+                if (isMounted) {
+                    setDashboardData(data)
+                }
+            } catch (err) {
+                if (isMounted) {
+                    setError(err.message || 'Không thể tải dữ liệu tổng quan.')
+                }
+            } finally {
+                if (isMounted) {
+                    setLoading(false)
+                }
+            }
         }
 
-        return cvService.uploadCV(studentId, file);
+        fetchDashboard()
+
+        return () => {
+            isMounted = false
+        }
+    }, [activeMenu, accessToken, refreshKey])
+
+    const activeItem = menuItems.find(
+        (item) => item.id === activeMenu
+    )
+
+    const renderContent = () => {
+        if (activeMenu === 'overview') {
+            if (loading && !dashboardData) {
+                return (
+                    <section className="dashboard-placeholder">
+                        <p>Đang tải dữ liệu tổng quan...</p>
+                    </section>
+                )
+            }
+
+            if (error && !dashboardData) {
+                return (
+                    <section className="dashboard-placeholder">
+                        <h2>Không thể tải dữ liệu</h2>
+                        <p>{error}</p>
+
+                        <button
+                            type="button"
+                            onClick={() => setRefreshKey((prev) => prev + 1)}
+                        >
+                            Thử lại
+                        </button>
+                    </section>
+                )
+            }
+
+            return (
+                <>
+                    {error && (
+                        <p className="dashboard-error">
+                            {error}
+                        </p>
+                    )}
+
+                    <StudentOverviewPage
+                        dashboardData={dashboardData}
+                    />
+                </>
+            )
+        }
+
+        if (activeMenu === 'analysis') {
+            return <CVJDAnalysisPage accessToken={accessToken} />
+        }
+
+        if (activeMenu === 'interview') {
+            return <AIInterviewPage accessToken={accessToken} />
+        }
+
+        if (activeMenu === 'history') {
+            return <AnalysisHistoryPage accessToken={accessToken} />
+        }
+
+        return (
+            <section className="dashboard-placeholder">
+                <h1>{activeItem?.label}</h1>
+                <p>
+                    Chức năng này sẽ được triển khai ở bước tiếp theo.
+                </p>
+            </section>
+        )
     }
 
-    /**
-     * GET /api/core/cvs?studentId={studentId}
-     *
-     * Lấy danh sách CV của sinh viên.
-     */
-    @GetMapping
-    public List<CVDetailResponse> getCVs() {
+    return (
+        <div className="dashboard-shell">
+            <aside className="dashboard-sidebar">
+                <div className="dashboard-brand">
+                    <div className="dashboard-brand-logo">PTIT</div>
+                    <div>
+                        <h2>PTIT</h2>
+                        <span>Cổng thông tin sinh viên</span>
+                    </div>
+                </div>
 
-        String studentId = CurrentUser.getStudentId();
+                <div className="dashboard-menu-heading">
+                    MENU
+                </div>
 
-        return cvService.getCVs(studentId);
-    }
+                <nav className="dashboard-nav">
+                    {menuItems.map((item) => (
+                        <button
+                            key={item.id}
+                            type="button"
+                            className={`dashboard-nav-item ${
+                                activeMenu === item.id ? 'active' : ''
+                            }`}
+                            onClick={() => setActiveMenu(item.id)}
+                        >
+                            {item.label}
+                        </button>
+                    ))}
+                </nav>
 
-    /**
-     * GET /api/core/cvs/{cvId}
-     *
-     * Lấy thông tin chi tiết của một CV.
-     */
-    @GetMapping("/{cvId}")
-    public CVDetailResponse getCV(
-            @PathVariable UUID cvId) {
+                <button
+                    type="button"
+                    className="dashboard-logout"
+                    onClick={onLogout}
+                >
+                    Đăng xuất
+                </button>
+            </aside>
 
-        return cvService.getCV(cvId);
-    }
+            <main className="dashboard-main">
+                <header className="dashboard-topbar">
+                    <span>{activeItem?.label}</span>
+                    <span className="dashboard-user-role">
+                        Sinh viên
+                    </span>
+                </header>
 
-    /**
-     * GET /api/core/cvs/{cvId}/status
-     *
-     * Kiểm tra trạng thái preprocessing của CV.
-     *
-     * PENDING
-     * PROCESSING
-     * COMPLETED
-     * FAILED
-     */
-    @GetMapping("/{cvId}/status")
-    public ProcessingStatus getCVStatus(
-            @PathVariable UUID cvId) {
-
-        return cvService.getCVStatus(cvId);
-    }
+                <div className="dashboard-content">
+                    {renderContent()}
+                </div>
+            </main>
+        </div>
+    )
 }
-package com.ptit.core_platform_service.controller;
 
-import com.ptit.core_platform_service.config.security.CurrentUser;
-import com.ptit.core_platform_service.dto.jd.CreateJDRequest;
-import com.ptit.core_platform_service.dto.jd.JDDetailResponse;
-import com.ptit.core_platform_service.dto.jd.JDResponse;
-import com.ptit.core_platform_service.entity.JD;
-import com.ptit.core_platform_service.service.JDService;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.*;
+export default StudentDashboardPage
 
-import java.util.List;
-import java.util.UUID;
+import '../../../styles/dashboard.css'
 
-@RestController
-@RequestMapping("/api/core/jds")
-@RequiredArgsConstructor
-public class JDController {
-
-    private final JDService jdService;
-
-    /**
-     * POST /api/core/jds
-     *
-     * Flow:
-     * Frontend
-     * -> API Gateway
-     * -> JDController
-     * -> JDService
-     * -> Save JD
-     * -> JD_PREPROCESSING_REQUEST -> RabbitMQ -> AI Engine
-     */
-    @PostMapping
-    public JDResponse createJD(
-            @Valid @RequestBody CreateJDRequest request) {
-
-        String studentId = CurrentUser.getStudentId();
-
-        return jdService.createJD(studentId, request);
+function RadarChart({ data = [] }) {
+    if (!data.length) {
+        return (
+            <div className="student-chart-empty">
+                Chưa có dữ liệu phân tích theo vị trí công việc.
+            </div>
+        )
     }
 
-    /**
-     * GET /api/core/jds?studentId={studentId}
-     *
-     * Lấy danh sách JD của sinh viên.
-     */
-    @GetMapping
-    public List<JDDetailResponse> getJDs() {
+    // Nếu có ít hơn 3 vị trí, dùng thanh tiến trình
+    if (data.length < 3) {
+        return (
+            <div className="student-match-list">
+                {data.map((item, index) => {
+                    const score = Number(item.averageMatchScore) || 0
+                    const safeScore = Math.min(100, Math.max(0, score))
 
-        String studentId = CurrentUser.getStudentId();
+                    return (
+                        <div
+                            className="student-match-item"
+                            key={`${item.position}-${index}`}
+                        >
+                            <div className="student-match-info">
+                                <strong>{item.position}</strong>
+                                <strong>{score.toFixed(2)}%</strong>
+                            </div>
 
-        return jdService.getJDs(studentId);
+                            <div className="student-match-track">
+                                <div
+                                    className="student-match-progress"
+                                    style={{ width: `${safeScore}%` }}
+                                />
+                            </div>
+
+                            <span>
+                                {item.analysisCount} lượt phân tích
+                            </span>
+                        </div>
+                    )
+                })}
+            </div>
+        )
     }
 
-    /**
-     * GET /api/core/jds/{jdId}
-     *
-     * Lấy thông tin chi tiết của một JD.
-     */
-    @GetMapping("/{jdId}")
-    public JDDetailResponse getJD(
-            @PathVariable UUID jdId) {
+    // Phần code Radar Chart cũ giữ nguyên bên dưới
 
-        return jdService.getJD(jdId);
-    }
-}
-package com.ptit.core_platform_service.controller;
+    const centerX = 250
+    const centerY = 175
+    const radius = 115
+    const labelRadius = 148
 
-import com.ptit.core_platform_service.config.security.CurrentUser;
-import com.ptit.core_platform_service.dto.analysis.AnalysisResponse;
-import com.ptit.core_platform_service.dto.analysis.CreateAnalysisRequest;
-import com.ptit.core_platform_service.entity.enums.AnalysisStatus;
-import com.ptit.core_platform_service.service.AnalysisService;
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.*;
+    const angleStep = (2 * Math.PI) / data.length
+    const startAngle = -Math.PI / 2
 
-import java.util.List;
-import java.util.UUID;
+    const getPoint = (value, index, maxRadius = radius) => {
+        const angle = startAngle + index * angleStep
+        const distance = (value / 100) * maxRadius
 
-@RestController
-@RequestMapping("/api/core/analyses")
-@RequiredArgsConstructor
-public class AnalysisController {
-
-    private final AnalysisService analysisService;
-
-    /**
-     * POST /api/core/analyses
-     *
-     * Flow:
-     * Frontend
-     * -> API Gateway
-     * -> AnalysisController
-     * -> AnalysisService
-     * -> Validate CV + JD
-     * -> Create Analysis
-     * -> CV_ANALYSIS_REQUEST -> RabbitMQ -> AI Engine
-     */
-    @PostMapping
-    public AnalysisResponse createAnalysis(
-            @Valid @RequestBody CreateAnalysisRequest request) {
-
-        String studentId = CurrentUser.getStudentId();
-
-        return analysisService.createAnalysis(studentId, request);
+        return {
+            x: centerX + distance * Math.cos(angle),
+            y: centerY + distance * Math.sin(angle),
+        }
     }
 
-    /**
-     * GET /api/core/analyses?studentId={studentId}
-     *
-     * Lấy lịch sử phân tích của sinh viên.
-     */
-    @GetMapping
-    public List<AnalysisResponse> getAnalyses() {
+    const getPolygonPoints = (scale) =>
+        data.map((_, index) => {
+            const point = getPoint(scale, index)
+            return `${point.x},${point.y}`
+        }).join(' ')
 
-        String studentId = CurrentUser.getStudentId();
+    const scorePoints = data.map((item, index) =>
+        getPoint(item.averageMatchScore ?? 0, index)
+    )
 
-        return analysisService.getAnalyses(studentId);
+    const scorePolygon = scorePoints
+        .map((point) => `${point.x},${point.y}`)
+        .join(' ')
+
+    return (
+        <div className="student-radar-wrapper">
+            <svg
+                viewBox="0 0 500 350"
+                className="student-radar-chart"
+                role="img"
+                aria-label="Biểu đồ radar Match Score trung bình theo vị trí công việc"
+            >
+                {/* Các vòng radar */}
+                {[20, 40, 60, 80, 100].map((scale) => (
+                    <polygon
+                        key={scale}
+                        points={getPolygonPoints(scale)}
+                        className="radar-grid"
+                    />
+                ))}
+
+                {/* Các đường trục */}
+                {data.map((item, index) => {
+                    const point = getPoint(100, index)
+
+                    return (
+                        <line
+                            key={`${item.position}-${index}`}
+                            x1={centerX}
+                            y1={centerY}
+                            x2={point.x}
+                            y2={point.y}
+                            className="radar-axis"
+                        />
+                    )
+                })}
+
+                {/* Vùng dữ liệu */}
+                <polygon
+                    points={scorePolygon}
+                    className="radar-area"
+                />
+
+                {/* Các điểm dữ liệu */}
+                {scorePoints.map((point, index) => (
+                    <circle
+                        key={`${data[index].position}-${index}`}
+                        cx={point.x}
+                        cy={point.y}
+                        r="4"
+                        className="radar-point"
+                    />
+                ))}
+
+                {/* Nhãn vị trí */}
+                {data.map((item, index) => {
+                    const point = getPoint(100, index, labelRadius)
+
+                    return (
+                        <text
+                            key={`${item.position}-${index}`}
+                            x={point.x}
+                            y={point.y}
+                            className="radar-label"
+                            textAnchor="middle"
+                            dominantBaseline="middle"
+                        >
+                            {item.position}
+                        </text>
+                    )
+                })}
+            </svg>
+        </div>
+    )
+}
+
+function StudentOverviewPage({ dashboardData }) {
+    const totalCVs = dashboardData?.totalCV ?? 0
+    const totalJDs = dashboardData?.totalJD ?? 0
+    const totalAnalyses = dashboardData?.totalAnalysis ?? 0
+
+    const positionMatches = (dashboardData?.positionMatches ?? []).map(
+        (item) => ({
+            position: item.jdPosition,
+            analysisCount: item.analysisCount,
+            averageMatchScore: item.averageMatchScore,
+        })
+    )
+
+    const statCards = [
+        {
+            id: 'cv',
+            title: 'Số CV đã tải lên',
+            value: totalCVs,
+            icon: '📄',
+            color: 'blue',
+        },
+        {
+            id: 'jd',
+            title: 'Số JD đã tải lên',
+            value: totalJDs,
+            icon: '💼',
+            color: 'purple',
+        },
+        {
+            id: 'analysis',
+            title: 'Lượt phân tích CV-JD',
+            value: totalAnalyses,
+            icon: '📊',
+            color: 'orange',
+        },
+    ]
+
+    return (
+        <section className="dashboard-overview">
+            {/* Các thẻ thống kê */}
+            <section className="dashboard-stat-section">
+                <h2>Tổng quan hoạt động</h2>
+
+                <div className="student-stat-grid">
+                    {statCards.map((card) => (
+                        <article
+                            key={card.id}
+                            className="dashboard-card student-stat-card"
+                        >
+                            <div className="student-stat-top">
+                                <div>
+                                    <h3>{card.title}</h3>
+                                    <p className="student-stat-value">
+                                        {card.value}
+                                    </p>
+                                </div>
+
+                                <div
+                                    className={`student-stat-icon ${card.color}`}
+                                >
+                                    {card.icon}
+                                </div>
+                            </div>
+                        </article>
+                    ))}
+                </div>
+            </section>
+
+            {/* Biểu đồ Match Score */}
+            <section className="dashboard-stat-section">
+                <div className="student-chart-card dashboard-card">
+                    <div className="student-chart-heading">
+                        <div>
+                            <h2>Match Score trung bình theo vị trí</h2>
+                            <p>
+                                Thống kê điểm phù hợp CV-JD trung bình
+                                theo từng nhóm vị trí công việc.
+                            </p>
+                        </div>
+
+                        <span className="student-chart-unit">
+                            Đơn vị: %
+                        </span>
+                    </div>
+
+                    <RadarChart data={positionMatches} />
+
+                    {positionMatches.length > 0 && (
+                        <div className="student-chart-legend">
+                            <span className="student-legend-dot" />
+                            Match Score trung bình
+                        </div>
+                    )}
+                </div>
+            </section>
+        </section>
+    )
+}
+
+export default StudentOverviewPage
+// const API_BASE_URL =
+//     import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+
+const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || ''
+
+export async function getStudentDashboard(accessToken) {
+    if (!accessToken) {
+        throw new Error(
+            'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.'
+        )
     }
 
-    /**
-     * GET /api/core/analyses/{analysisId}
-     *
-     * Lấy kết quả phân tích:
-     * - Match Score
-     * - Semantic Score
-     * - Skill Score
-     * - Skill Gap
-     */
-    @GetMapping("/{analysisId}")
-    public AnalysisResponse getAnalysis(
-            @PathVariable UUID analysisId) {
+    const response = await fetch('/api/dashboard/student', {
+        method: 'GET',
+        headers: {
+            Authorization: `Bearer ${accessToken}`,
+        },
+    })
 
-        return analysisService.getAnalysis(analysisId);
+    const data = await response.json().catch(() => null)
+
+    if (!response.ok) {
+        const error = new Error(
+            data?.message || 'Không thể tải dữ liệu tổng quan sinh viên.'
+        )
+        error.status = response.status
+        throw error
     }
 
-    /**
-     * GET /api/core/analyses/{analysisId}/status
-     *
-     * Kiểm tra trạng thái xử lý của Analysis.
-     *
-     * PENDING
-     * PROCESSING
-     * COMPLETED
-     * FAILED
-     */
-    @GetMapping("/{analysisId}/status")
-    public AnalysisStatus getAnalysisStatus(
-            @PathVariable UUID analysisId) {
+    return data
+}
+import { useState, useEffect } from 'react'
+import { Link } from 'react-router-dom'
+import '../../../styles/dashboard.css'
 
-        return analysisService.getAnalysisStatus(analysisId);
+import FacultyOverviewPage from './FacultyOverviewPage'
+import { getFacultyDashboard } from '../services/facultyDashboardService'
+
+
+const menuItems = [
+    { id: 'overview', label: 'Tổng quan' },
+    { id: 'students', label: 'Quản lý tài khoản sinh viên' },
+]
+
+function FacultyDashboardPage({ onLogout, accessToken  }) {
+    const [activeMenu, setActiveMenu] = useState('overview')
+
+    const [dashboardData, setDashboardData] = useState(null)
+    const [loading, setLoading] = useState(false)
+    const [error, setError] = useState('')
+    const [refreshKey, setRefreshKey] = useState(0)
+
+    const activeItem = menuItems.find(
+        (item) => item.id === activeMenu
+    )
+
+    useEffect(() => {
+        if (activeMenu !== 'overview') {
+            return
+        }
+
+        let isMounted = true
+
+        const fetchDashboard = async () => {
+            try {
+                setLoading(true)
+                setError('')
+
+                const data = await getFacultyDashboard(accessToken)
+
+                if (isMounted) {
+                    setDashboardData(data)
+                }
+            } catch (err) {
+                if (isMounted) {
+                    setError(err.message || 'Đã xảy ra lỗi khi tải dữ liệu')
+                }
+            } finally {
+                if (isMounted) {
+                    setLoading(false)
+                }
+            }
+        }
+
+        fetchDashboard()
+
+        return () => {
+            isMounted = false
+        }
+    }, [activeMenu, accessToken, refreshKey])
+
+    const renderContent = () => {
+        if (activeMenu === 'overview') {
+            if (loading && !dashboardData) {
+                return (
+                    <div className="dashboard-loading">
+                        Đang tải dữ liệu tổng quan...
+                    </div>
+                )
+            }
+
+            if (error && !dashboardData) {
+                return (
+                    <div className="dashboard-error">
+                        <p>{error}</p>
+
+                        <button
+                            type="button"
+                            onClick={() => setRefreshKey((prev) => prev + 1)}
+                        >
+                            Tải lại
+                        </button>
+                    </div>
+                )
+            }
+
+            return (
+                <FacultyOverviewPage
+                    dashboardData={dashboardData}
+                />
+            )
+        }
+
+        if (activeMenu === 'students') {
+            return (
+                <section className="dashboard-placeholder">
+                    <h1>Quản lý tài khoản sinh viên</h1>
+
+                    <p>
+                        Truy cập chức năng quản lý tài khoản
+                        sinh viên của hệ thống.
+                    </p>
+
+                    <Link
+                        to="/faculty/students"
+                        className="faculty-student-link"
+                    >
+                        Quản lý tài khoản sinh viên
+                    </Link>
+                </section>
+            )
+        }
+
+        return null
     }
+
+    return (
+        <div className="dashboard-shell">
+            <aside className="dashboard-sidebar">
+                <div className="dashboard-brand">
+                    <div className="dashboard-brand-logo">
+                        PTIT
+                    </div>
+
+                    <div>
+                        <h2>PTIT</h2>
+                        <span>Cổng thông tin Khoa</span>
+                    </div>
+                </div>
+
+                <div className="dashboard-menu-heading">
+                    MENU
+                </div>
+
+                <nav className="dashboard-nav">
+                    {menuItems.map((item) => (
+                        <button
+                            key={item.id}
+                            type="button"
+                            className={`dashboard-nav-item ${
+                                activeMenu === item.id ? 'active' : ''
+                            }`}
+                            onClick={() => setActiveMenu(item.id)}
+                        >
+                            {item.label}
+                        </button>
+                    ))}
+                </nav>
+
+                <button
+                    type="button"
+                    className="dashboard-logout"
+                    onClick={onLogout}
+                >
+                    Đăng xuất
+                </button>
+            </aside>
+
+            <main className="dashboard-main">
+                <header className="dashboard-topbar">
+                    <span>{activeItem?.label}</span>
+
+                    <span className="dashboard-user-role">
+                        Khoa
+                    </span>
+                </header>
+
+                <div className="dashboard-content">
+                    {renderContent()}
+                </div>
+            </main>
+        </div>
+    )
 }
-package com.ptit.core_platform_service.dto.cv;
 
-import com.ptit.core_platform_service.entity.enums.ProcessingStatus;
+export default FacultyDashboardPage
 
-import java.time.LocalDateTime;
-import java.util.UUID;
+import {
+    BarChart,
+    Bar,
+    XAxis,
+    YAxis,
+    CartesianGrid,
+    Tooltip,
+    ResponsiveContainer,
+} from 'recharts'
 
-public record CVDetailResponse(
-        UUID cvId,
-        String rawText,
-        String structuredContent,
-        ProcessingStatus status,
-        LocalDateTime createdAt,
-        LocalDateTime updatedAt) {
+// Biểu đồ Top 5 kỹ năng còn thiếu
+function MissingSkillsChart({ data = [] }) {
+    if (!data.length) {
+        return (
+            <div className="faculty-chart-empty">
+                Chưa có dữ liệu kỹ năng còn thiếu
+            </div>
+        )
+    }
+
+    const chartData = data.map((item) => ({
+        skill: item.skillName,
+        count: item.count,
+    }))
+
+    return (
+        <div className="faculty-chart">
+            <ResponsiveContainer width="100%" height={300}>
+                <BarChart
+                    data={chartData}
+                    layout="vertical"
+                    margin={{
+                        top: 10,
+                        right: 25,
+                        left: 15,
+                        bottom: 10,
+                    }}
+                >
+                    <CartesianGrid
+                        strokeDasharray="3 3"
+                        horizontal={false}
+                    />
+
+                    <XAxis
+                        type="number"
+                        allowDecimals={false}
+                    />
+
+                    <YAxis
+                        type="category"
+                        dataKey="skill"
+                        width={150}
+                        tick={{ fontSize: 12 }}
+                    />
+
+                    <Tooltip
+                        formatter={(value) => [
+                            `${value} lượt`,
+                            'Số lần thiếu',
+                        ]}
+                    />
+
+                    <Bar
+                        dataKey="count"
+                        fill="#b91c1c"
+                        radius={[0, 6, 6, 0]}
+                        barSize={24}
+                    />
+                </BarChart>
+            </ResponsiveContainer>
+        </div>
+    )
 }
-package com.ptit.core_platform_service.dto.cv;
 
-import com.ptit.core_platform_service.entity.enums.ProcessingStatus;
+// Biểu đồ điểm phỏng vấn
+function InterviewScoreChart({ data = [] }) {
+    if (!data.length) {
+        return (
+            <div className="faculty-chart-empty">
+                Chưa có dữ liệu điểm phỏng vấn
+            </div>
+        )
+    }
 
-import java.time.LocalDateTime;
-import java.util.UUID;
+    const chartData = data.map((item) => ({
+        position: item.jdPosition,
+        score: item.averageInterviewScore,
+        interviewCount: item.interviewCount,
+    }))
 
-public record CVResponse(
-                UUID cvId,
-                String studentId,
-                ProcessingStatus status,
-                LocalDateTime createdAt,
-                LocalDateTime updatedAt) {
+    return (
+        <div className="faculty-chart">
+            <ResponsiveContainer width="100%" height={300}>
+                <BarChart data={chartData}>
+                    <CartesianGrid
+                        strokeDasharray="3 3"
+                        vertical={false}
+                    />
+
+                    <XAxis dataKey="position" />
+
+                    <YAxis domain={[0, 10]} />
+
+                    <Tooltip
+                        formatter={(value, name, props) => {
+                            if (name === 'score') {
+                                return [
+                                    `${value}/10 (${props.payload.interviewCount} lượt)`,
+                                    'Điểm trung bình',
+                                ]
+                            }
+
+                            return value
+                        }}
+                    />
+
+                    <Bar
+                        dataKey="score"
+                        fill="#2563eb"
+                        radius={[6, 6, 0, 0]}
+                    />
+                </BarChart>
+            </ResponsiveContainer>
+        </div>
+    )
 }
-package com.ptit.core_platform_service.dto.jd;
 
-import com.ptit.core_platform_service.entity.enums.ProcessingStatus;
+function FacultyOverviewPage({ dashboardData }) {
+    const totalCVAnalysis =
+        dashboardData?.totalCVAnalysis ?? 0
 
-import java.time.LocalDateTime;
-import java.util.UUID;
+    const topSkillGaps =
+        dashboardData?.topSkillGaps ?? []
 
-public record JDDetailResponse(
-        UUID jdId,
-        String title,
-        String jdPosition,
-        String rawContent,
-        String structuredContent,
-        ProcessingStatus status,
-        LocalDateTime createdAt,
-        LocalDateTime updatedAt) {
+    const interviewScores =
+        dashboardData?.interviewScores ?? []
+
+    return (
+        <section className="dashboard-overview">
+
+            <div className="dashboard-page-heading">
+                <h1>Tổng quan hoạt động</h1>
+                <p>
+                    Theo dõi tình hình phân tích CV,
+                    kỹ năng sinh viên và kết quả phỏng vấn
+                    theo từng nhóm vị trí tuyển dụng.
+                </p>
+            </div>
+
+            {/* KPI */}
+            <section className="dashboard-stat-section">
+                <h2>Thống kê tổng quan</h2>
+
+                <div className="dashboard-grid">
+                    <article className="dashboard-card">
+                        <h3>Số lượng CV đã phân tích</h3>
+
+                        <p className="dashboard-stat-value">
+                            {totalCVAnalysis}
+                        </p>
+
+                        <span className="dashboard-status">
+                            Tổng số lượt phân tích
+                        </span>
+                    </article>
+                </div>
+            </section>
+
+            {/* BIỂU ĐỒ */}
+            <section className="dashboard-stat-section">
+                <h2>Phân tích và đánh giá</h2>
+
+                <div className="faculty-chart-grid">
+
+                    <article className="dashboard-card faculty-chart-card">
+                        <h3>Top 5 kỹ năng còn thiếu</h3>
+
+                        <p>
+                            Những kỹ năng sinh viên còn thiếu
+                            nhiều nhất dựa trên kết quả phân tích CV.
+                        </p>
+
+                        <MissingSkillsChart
+                            data={topSkillGaps}
+                        />
+                    </article>
+
+                    <article className="dashboard-card faculty-chart-card">
+                        <h3>Điểm phỏng vấn trung bình</h3>
+
+                        <p>
+                            So sánh điểm phỏng vấn trung bình
+                            giữa các nhóm vị trí tuyển dụng.
+                        </p>
+
+                        <InterviewScoreChart
+                            data={interviewScores}
+                        />
+                    </article>
+
+                </div>
+            </section>
+
+        </section>
+    )
 }
-package com.ptit.core_platform_service.dto.jd;
 
-import com.ptit.core_platform_service.entity.enums.ProcessingStatus;
+export default FacultyOverviewPage
 
-import java.time.LocalDateTime;
-import java.util.UUID;
+// const API_BASE_URL =
+//     import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
 
-public record JDResponse(
-                UUID jdId,
-                String studentId,
-                String title,
-                ProcessingStatus status,
-                LocalDateTime createdAt,
-                LocalDateTime updatedAt) {
-}
-package com.ptit.core_platform_service.dto.analysis;
+const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || ''
 
-import com.ptit.core_platform_service.entity.enums.AnalysisStatus;
+export async function getFacultyDashboard(accessToken) {
+    if (!accessToken) {
+        throw new Error(
+            'Phiên đăng nhập không hợp lệ. Vui lòng đăng nhập lại.'
+        )
+    }
 
-import java.time.LocalDateTime;
-import java.util.List;
-import java.util.UUID;
+    const response = await fetch(`${API_BASE_URL}/api/dashboard/faculty`, {
+        method: 'GET',
+        headers: {
+            Authorization: `Bearer ${accessToken}`,
+        },
+    })
 
-public record AnalysisResponse(
-        UUID analysisId,
-        UUID cvId,
-        UUID jdId,
-        AnalysisStatus status,
-        Double matchScore,
-        Double semanticScore,
-        Double skillScore,
-        LocalDateTime createdAt,
-        LocalDateTime completedAt,
-        List<SkillGapResponse> skillGaps) {
-}
-package com.ptit.core_platform_service.dto.analysis;
+    const data = await response.json().catch(() => null)
 
-import com.ptit.core_platform_service.entity.enums.MatchStatus;
-import com.ptit.core_platform_service.entity.enums.RequirementOperator;
-import com.ptit.core_platform_service.entity.enums.SkillType;
+    if (!response.ok) {
+        const error = new Error(
+            data?.message || 'Không thể tải dữ liệu tổng quan.'
+        )
 
-import java.util.UUID;
+        error.status = response.status
+        throw error
+    }
 
-public record SkillGapResponse(
-        UUID skillGapId,
-        String skillName,
-        SkillType type,
-        MatchStatus matchStatus,
-        Double score,
-        String evidence,
-        String requirementGroup,
-        RequirementOperator requirementOperator) {
+    return data
 }
