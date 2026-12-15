@@ -1,0 +1,554 @@
+/* ========================================
+   CV DIAGNOSIS - FINAL UX
+======================================== */
+
+.cvdiag-picker-dialog {
+    box-sizing: border-box;
+    width: min(1100px, calc(100% - 32px));
+    max-width: none;
+    max-height: 92vh;
+    max-height: 92dvh;
+    padding: 0;
+    margin: auto;
+    overflow: hidden;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    color: #1e293b;
+    background: #fff;
+    font-family: inherit;
+    box-shadow: 0 20px 65px rgb(15 23 42 / 22%);
+}
+
+.cvdiag-picker-dialog[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.cvdiag-picker-dialog::backdrop {
+    background: rgb(15 23 42 / 52%);
+}
+
+.cvdiag-picker-dialog * {
+    box-sizing: border-box;
+}
+
+.cvdiag-picker-header,
+.cvdiag-picker-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    flex-shrink: 0;
+    gap: 16px;
+    padding: 20px 26px;
+}
+
+.cvdiag-picker-header {
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.cvdiag-picker-eyebrow {
+    color: #b91c1c;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.3px;
+}
+
+.cvdiag-picker-header h2 {
+    margin: 6px 0;
+    color: #0f172a;
+    font-size: 23px;
+    line-height: 1.35;
+}
+
+.cvdiag-picker-header p {
+    margin: 0;
+    color: #64748b;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.cvdiag-picker-close {
+    flex-shrink: 0;
+    width: 36px;
+    height: 36px;
+    border: 0;
+    border-radius: 8px;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 23px;
+    cursor: pointer;
+}
+
+/* Search and filter */
+
+.cvdiag-picker-tools {
+    flex-shrink: 0;
+    padding: 16px 26px 8px;
+}
+
+.cvdiag-picker-search {
+    display: flex;
+    align-items: stretch;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.cvdiag-picker-search input {
+    flex: 1 1 200px;
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    padding: 10px 13px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #fff;
+    color: #1e293b;
+    font: inherit;
+    font-size: 13px;
+}
+
+.cvdiag-picker-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 12px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.cvdiag-picker-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+/* Document cards */
+
+.cvdiag-picker-content {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 16px 26px 22px;
+    background: #f8fafc;
+}
+
+.cvdiag-picker-cards {
+    display: grid;
+    gap: 12px;
+}
+
+.cvdiag-picker-card {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 18px;
+    min-width: 0;
+    padding: 18px;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+.cvdiag-picker-card-main {
+    display: flex;
+    flex: 1;
+    gap: 13px;
+    min-width: 0;
+}
+
+.cvdiag-picker-file-icon {
+    width: 42px;
+    height: 46px;
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    background: #fee2e2;
+    color: #b91c1c;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.cvdiag-picker-card-info {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.cvdiag-picker-card-info h3 {
+    margin: 0 0 5px;
+    color: #0f172a;
+    font-size: 16px;
+    line-height: 1.45;
+}
+
+.cvdiag-picker-card-info p {
+    margin: 5px 0;
+    color: #64748b;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.cvdiag-ux-skills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 9px 0;
+}
+
+.cvdiag-ux-skills>span {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    padding: 4px 9px;
+    border-radius: 6px;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+.cvdiag-picker-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin-top: 9px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.cvdiag-picker-card-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 15px;
+    flex-shrink: 0;
+}
+
+.cvdiag-picker-buttons {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* Buttons */
+
+.cvdiag-picker-primary,
+.cvdiag-picker-secondary {
+    min-height: 39px;
+    padding: 9px 13px;
+    border: 1px solid #b91c1c;
+    border-radius: 8px;
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    cursor: pointer;
+}
+
+.cvdiag-picker-primary {
+    color: #fff;
+    background: #b91c1c;
+}
+
+.cvdiag-picker-secondary {
+    color: #b91c1c;
+    background: #fff;
+}
+
+.cvdiag-picker-primary:hover:not(:disabled) {
+    background: #991b1b;
+}
+
+.cvdiag-picker-secondary:hover:not(:disabled) {
+    background: #fef2f2;
+}
+
+.cvdiag-picker-primary:disabled,
+.cvdiag-picker-secondary:disabled {
+    border-color: #e2e8f0;
+    background: #f1f5f9;
+    color: #64748b;
+    cursor: not-allowed;
+}
+
+.cvdiag-picker-dialog button:focus-visible,
+.cvdiag-picker-dialog input:focus-visible,
+.cvdiag-ux-report-ids summary:focus-visible {
+    outline: 2px solid #b91c1c;
+    outline-offset: 3px;
+}
+
+/* Empty, loading and error states */
+
+.cvdiag-picker-empty {
+    padding: 30px 12px;
+    text-align: center;
+    color: #64748b;
+    font-size: 14px;
+}
+
+.cvdiag-picker-error,
+.cvdiag-picker-notice {
+    margin: 0 0 14px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.cvdiag-picker-error {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+.cvdiag-picker-notice {
+    background: #f1f5f9;
+    color: #475569;
+}
+
+/* JD selection table */
+
+.cvdiag-picker-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #fff;
+}
+
+.cvdiag-picker-dialog .cvdiag-picker-jd-table {
+    min-width: 720px;
+}
+
+.cvdiag-picker-dialog .cvdiag-picker-jd-table td {
+    vertical-align: top;
+}
+
+.cvdiag-picker-dialog .cvdiag-picker-jd-name {
+    min-width: 210px;
+    max-width: 350px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+/* CV preview */
+
+.cvdiag-picker-preview {
+    width: 100%;
+    max-width: 850px;
+    margin: 0 auto;
+}
+
+.cvdiag-picker-preview h3 {
+    margin: 0 0 6px;
+    color: #0f172a;
+    font-size: 18px;
+    overflow-wrap: anywhere;
+}
+
+.cvdiag-picker-preview-meta {
+    color: #64748b;
+    font-size: 12px;
+    margin: 0 0 16px;
+}
+
+.cvdiag-picker-preview-text {
+    padding: 22px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #fff;
+    color: #1e293b;
+    font-size: 14px;
+    line-height: 1.85;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Modal footer */
+
+.cvdiag-picker-footer {
+    align-items: center;
+    flex-wrap: wrap;
+    border-top: 1px solid #e2e8f0;
+    background: #fff;
+}
+
+.cvdiag-picker-footer>div {
+    flex: 1 1 250px;
+    min-width: 0;
+}
+
+.cvdiag-picker-footer p {
+    margin: 4px 0 0;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.cvdiag-picker-count {
+    color: #475569;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* Selected documents */
+
+.cvdiag-page .cvdiag-ux-selected-title {
+    display: block;
+    color: #0f172a;
+    font-size: 16px;
+    overflow-wrap: anywhere;
+}
+
+.cvdiag-page .cvdiag-ux-id {
+    display: block;
+    color: #64748b;
+    font-size: 12px;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+    margin-top: 5px;
+}
+
+/* History */
+
+.cvdiag-page .cvdiag-ux-history-table td {
+    white-space: normal;
+}
+
+.cvdiag-page .cvdiag-ux-history-table .cvdiag-ux-history-cv {
+    min-width: 180px;
+    max-width: 260px;
+    overflow-wrap: anywhere;
+}
+
+.cvdiag-page .cvdiag-ux-history-table .cvdiag-ux-history-cv strong {
+    font-weight: 600;
+    color: #0f172a;
+}
+
+/* Report identity */
+
+.cvdiag-result-dialog .cvdiag-ux-report-pair {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.cvdiag-result-dialog .cvdiag-ux-report-pair>div {
+    min-width: 0;
+    padding: 12px;
+    background: #f8fafc;
+    border-radius: 8px;
+}
+
+.cvdiag-result-dialog .cvdiag-ux-report-pair span {
+    display: block;
+    font-size: 12px;
+    color: #64748b;
+}
+
+.cvdiag-result-dialog .cvdiag-ux-report-pair strong {
+    display: block;
+    margin-top: 5px;
+    font-size: 15px;
+    color: #0f172a;
+    overflow-wrap: anywhere;
+}
+
+.cvdiag-result-dialog .cvdiag-ux-report-ids {
+    grid-column: 1 / -1;
+    order: 5;
+}
+
+.cvdiag-result-dialog .cvdiag-ux-report-ids summary {
+    color: #475569;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cvdiag-result-dialog .cvdiag-ux-report-ids p {
+    margin: 4px 0;
+    overflow-wrap: anywhere;
+}
+
+/* Responsive */
+
+@media (max-width: 760px) {
+    .cvdiag-picker-dialog {
+        width: calc(100% - 16px);
+        max-height: 95vh;
+        max-height: 95dvh;
+    }
+
+    .cvdiag-picker-header,
+    .cvdiag-picker-footer {
+        padding: 14px 16px;
+    }
+
+    .cvdiag-picker-tools {
+        padding: 12px 16px 8px;
+    }
+
+    .cvdiag-picker-content {
+        padding: 12px 16px 16px;
+    }
+
+    .cvdiag-picker-card {
+        flex-direction: column;
+        padding: 14px;
+        gap: 12px;
+    }
+
+    .cvdiag-picker-card-actions {
+        width: 100%;
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+    }
+
+    .cvdiag-picker-preview-text {
+        padding: 16px;
+    }
+
+    .cvdiag-picker-header h2 {
+        font-size: 19px;
+    }
+
+    .cvdiag-result-dialog .cvdiag-ux-report-pair {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 420px) {
+    .cvdiag-picker-tools {
+        padding-top: 8px;
+    }
+
+    .cvdiag-picker-legend {
+        gap: 9px;
+        font-size: 11px;
+    }
+
+    .cvdiag-picker-footer p {
+        font-size: 11px;
+    }
+
+    .cvdiag-picker-header p {
+        font-size: 12px;
+    }
+
+    .cvdiag-picker-card-actions {
+        align-items: flex-start;
+    }
+
+    .cvdiag-picker-buttons {
+        width: 100%;
+    }
+
+    .cvdiag-picker-buttons button {
+        flex: 1 1 auto;
+    }
+}

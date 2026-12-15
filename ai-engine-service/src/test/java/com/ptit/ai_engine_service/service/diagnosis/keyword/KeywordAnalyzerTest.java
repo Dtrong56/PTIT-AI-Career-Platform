@@ -484,6 +484,31 @@ class KeywordAnalyzerTest {
         assertEquals(66.67, result.coveragePercent());
     }
 
+    @Test
+    void shouldIncludeSoftSkillsInKeywordCoverage() {
+
+        var result = analyze(
+                "[\"Teamwork\"]",
+                """
+                        [
+                            {
+                                "name": "Teamwork",
+                                "type": "REQUIRED",
+                                "category": "SOFT_SKILL"
+                            }
+                        ]
+                        """);
+
+        assertEquals(1, result.totalKeywords());
+
+        assertTrue(
+                result.matchedKeywords().contains("Teamwork"));
+
+        assertTrue(result.missingKeywords().isEmpty());
+
+        assertEquals(100.0, result.coveragePercent());
+    }
+
     /**
      * Helper tạo dữ liệu Structured CV và Structured JD.
      */

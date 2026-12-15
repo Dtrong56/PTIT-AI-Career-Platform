@@ -6,6 +6,7 @@ import {
     resetStudentPassword,
 } from '../services/studentAccountService'
 import '../../../styles/dashboard.css'
+import '../../../styles/faculty-student-accounts.css'
 
 function FacultyStudentAccountsPage({ accessToken, onLogout }) {
     const [studentId, setStudentId] = useState('')
@@ -30,7 +31,11 @@ function FacultyStudentAccountsPage({ accessToken, onLogout }) {
         setCreateMessage('')
         setCreateError('')
 
-        if (!studentId.trim() || !fullName.trim() || !email.trim()) {
+        const id = studentId.trim()
+        const name = fullName.trim()
+        const studentEmail = email.trim()
+
+        if (!id || !name || !studentEmail) {
             setCreateError('Vui lòng nhập đầy đủ thông tin sinh viên.')
             return
         }
@@ -40,13 +45,13 @@ function FacultyStudentAccountsPage({ accessToken, onLogout }) {
         try {
             await createStudentAccount(
                 accessToken,
-                studentId,
-                fullName,
-                email
+                id,
+                name,
+                studentEmail
             )
 
             setCreateMessage(
-                `Đã tạo tài khoản cho sinh viên ${studentId.trim()} thành công.`
+                `Đã tạo tài khoản cho sinh viên ${id} thành công.`
             )
 
             setStudentId('')
@@ -112,18 +117,46 @@ function FacultyStudentAccountsPage({ accessToken, onLogout }) {
         }
     }
 
+
     return (
-        <main className="dashboard-shell">
-            <header className="dashboard-header">
-                <div>
-                    <div className="dashboard-brand">
+        <div className="dashboard-shell">
+
+            {/* SIDEBAR */}
+            <aside className="dashboard-sidebar">
+
+                <div className="dashboard-brand">
+                    <div className="dashboard-brand-logo">
                         PTIT
                     </div>
 
-                    <span className="dashboard-role">
-                        Quản lý tài khoản sinh viên
-                    </span>
+                    <div>
+                        <h2>PTIT</h2>
+                        <span>Cổng thông tin Khoa</span>
+                    </div>
                 </div>
+
+                <div className="dashboard-menu-heading">
+                    MENU
+                </div>
+
+                <nav className="dashboard-nav">
+
+                    <Link
+                        to="/faculty/dashboard"
+                        className="dashboard-nav-item"
+                    >
+                        Tổng quan
+                    </Link>
+
+                    <Link
+                        to="/faculty/students"
+                        className="dashboard-nav-item active"
+                        aria-current="page"
+                    >
+                        Quản lý tài khoản sinh viên
+                    </Link>
+
+                </nav>
 
                 <button
                     type="button"
@@ -132,165 +165,220 @@ function FacultyStudentAccountsPage({ accessToken, onLogout }) {
                 >
                     Đăng xuất
                 </button>
-            </header>
 
-            <section className="dashboard-content">
+            </aside>
 
-                <Link
-                    to="/faculty/dashboard"
-                    className="back-button"
-                >
-                    <span>←</span>
-                    Quay lại Dashboard Khoa
-                </Link>
+            {/* MAIN CONTENT */}
+            <main className="dashboard-main">
 
-                <h1>Quản lý tài khoản sinh viên</h1>
+                {/* TOPBAR */}
+                <header className="dashboard-topbar">
 
-                <p className="dashboard-intro">
-                    Khoa thực hiện tạo tài khoản mới và đặt lại
-                    mật khẩu cho sinh viên.
-                </p>
+                    <span>
+                        Quản lý tài khoản sinh viên
+                    </span>
 
-                <div className="dashboard-grid">
+                    <span className="dashboard-user-role">
+                        Khoa
+                    </span>
 
-                    {/* TẠO TÀI KHOẢN */}
-                    <article className="dashboard-card">
-                        <h2>Tạo tài khoản sinh viên</h2>
+                </header>
 
-                        <form onSubmit={handleCreateStudent}>
+                {/* PAGE CONTENT */}
+                <section className="dashboard-content faculty-accounts-page">
 
-                            <div className="form-group">
-                                <label htmlFor="create-student-id">
-                                    Mã số sinh viên
-                                </label>
+                    {/* PAGE HEADING */}
+                    <div className="faculty-accounts-heading">
 
-                                <input
-                                    id="create-student-id"
-                                    type="text"
-                                    placeholder="Nhập MSSV"
-                                    value={studentId}
-                                    onChange={(e) =>
-                                        setStudentId(e.target.value)
-                                    }
-                                    required
-                                />
-                            </div>
+                        <span className="faculty-accounts-eyebrow">
+                            QUẢN LÝ SINH VIÊN
+                        </span>
 
-                            <div className="form-group">
-                                <label htmlFor="create-full-name">
-                                    Họ và tên sinh viên
-                                </label>
+                        <h1 className="faculty-accounts-title">
+                            Quản lý tài khoản sinh viên
+                        </h1>
 
-                                <input
-                                    id="create-full-name"
-                                    type="text"
-                                    placeholder="Nhập họ và tên"
-                                    value={fullName}
-                                    onChange={(e) =>
-                                        setFullName(e.target.value)
-                                    }
-                                    required
-                                />
-                            </div>
-
-                            <div className="form-group">
-                                <label htmlFor="create-email">
-                                    Email
-                                </label>
-
-                                <input
-                                    id="create-email"
-                                    type="email"
-                                    placeholder="Nhập email sinh viên"
-                                    value={email}
-                                    onChange={(e) =>
-                                        setEmail(e.target.value)
-                                    }
-                                    required
-                                />
-                            </div>
-
-                            {createError && (
-                                <p className="error-message" role="alert">
-                                    {createError}
-                                </p>
-                            )}
-
-                            {createMessage && (
-                                <p className="notice" role="status">
-                                    {createMessage}
-                                </p>
-                            )}
-
-                            <button
-                                type="submit"
-                                className="login-button"
-                                disabled={creating}
-                            >
-                                {creating
-                                    ? 'Đang tạo tài khoản...'
-                                    : 'Tạo tài khoản'}
-                            </button>
-
-                        </form>
-                    </article>
-
-                    {/* ĐẶT LẠI MẬT KHẨU */}
-                    <article className="dashboard-card">
-                        <h2>Đặt lại mật khẩu sinh viên</h2>
-
-                        <p>
-                            Nhập mã số sinh viên cần đặt lại mật khẩu.
-                            Sinh viên phải đổi mật khẩu khi đăng nhập lại.
+                        <p className="faculty-accounts-intro">
+                            Khoa thực hiện tạo tài khoản mới và hỗ trợ
+                            đặt lại mật khẩu cho sinh viên.
                         </p>
 
-                        <form onSubmit={handleResetPassword}>
+                    </div>
 
-                            <div className="form-group">
-                                <label htmlFor="reset-student-id">
-                                    Mã số sinh viên
-                                </label>
+                    {/* TWO FUNCTION CARDS */}
+                    <div className="faculty-accounts-grid">
 
-                                <input
-                                    id="reset-student-id"
-                                    type="text"
-                                    placeholder="Nhập MSSV cần đặt lại"
-                                    value={resetStudentId}
-                                    onChange={(e) =>
-                                        setResetStudentId(e.target.value)
-                                    }
-                                    required
-                                />
-                            </div>
+                        {/* CREATE STUDENT ACCOUNT */}
+                        <article className="dashboard-card faculty-account-card">
 
-                            {resetError && (
-                                <p className="error-message" role="alert">
-                                    {resetError}
-                                </p>
-                            )}
+                            <h2>
+                                Tạo tài khoản sinh viên
+                            </h2>
 
-                            {resetMessage && (
-                                <p className="notice" role="status">
-                                    {resetMessage}
-                                </p>
-                            )}
+                            <p className="faculty-account-card-description">
+                                Nhập thông tin cơ bản để cấp tài khoản
+                                đăng nhập cho sinh viên.
+                            </p>
 
-                            <button
-                                type="submit"
-                                className="login-button"
-                                disabled={resetting}
-                            >
-                                {resetting
-                                    ? 'Đang đặt lại mật khẩu...'
-                                    : 'Đặt lại mật khẩu'}
-                            </button>
+                            <form onSubmit={handleCreateStudent}>
 
-                        </form>
-                    </article>
+                                <div className="form-group">
 
-                </div>
-            </section>
-        </main>
+                                    <label htmlFor="create-student-id">
+                                        Mã số sinh viên
+                                    </label>
+
+                                    <input
+                                        id="create-student-id"
+                                        type="text"
+                                        placeholder="Nhập MSSV"
+                                        value={studentId}
+                                        onChange={(e) => {
+                                            setStudentId(e.target.value)
+                                            setCreateMessage('')
+                                            setCreateError('')
+                                        }}
+                                        required
+                                    />
+
+                                </div>
+
+                                <div className="form-group">
+
+                                    <label htmlFor="create-full-name">
+                                        Họ và tên sinh viên
+                                    </label>
+
+                                    <input
+                                        id="create-full-name"
+                                        type="text"
+                                        placeholder="Nhập họ và tên"
+                                        value={fullName}
+                                        onChange={(e) => {
+                                            setFullName(e.target.value)
+                                            setCreateMessage('')
+                                            setCreateError('')
+                                        }}
+                                        required
+                                    />
+
+                                </div>
+
+                                <div className="form-group">
+
+                                    <label htmlFor="create-email">
+                                        Email
+                                    </label>
+
+                                    <input
+                                        id="create-email"
+                                        type="email"
+                                        placeholder="Nhập email sinh viên"
+                                        value={email}
+                                        onChange={(e) => {
+                                            setEmail(e.target.value)
+                                            setCreateMessage('')
+                                            setCreateError('')
+                                        }}
+                                        required
+                                    />
+
+                                </div>
+
+                                {createError && (
+                                    <p className="error-message" role="alert">
+                                        {createError}
+                                    </p>
+                                )}
+
+                                {createMessage && (
+                                    <p className="notice" role="status">
+                                        {createMessage}
+                                    </p>
+                                )}
+
+                                <button
+                                    type="submit"
+                                    className="login-button"
+                                    disabled={creating}
+                                >
+                                    {creating
+                                        ? 'Đang tạo tài khoản...'
+                                        : 'Tạo tài khoản'}
+                                </button>
+
+                            </form>
+
+                        </article>
+
+                        {/* RESET STUDENT PASSWORD */}
+                        <article className="dashboard-card faculty-account-card">
+
+                            <h2>
+                                Đặt lại mật khẩu sinh viên
+                            </h2>
+
+                            <p className="faculty-account-card-description">
+                                Nhập mã số sinh viên cần đặt lại mật khẩu.
+                                Sinh viên phải đổi mật khẩu khi đăng nhập lại.
+                            </p>
+
+                            <form onSubmit={handleResetPassword}>
+
+                                <div className="form-group">
+
+                                    <label htmlFor="reset-student-id">
+                                        Mã số sinh viên
+                                    </label>
+
+                                    <input
+                                        id="reset-student-id"
+                                        type="text"
+                                        placeholder="Nhập MSSV cần đặt lại"
+                                        value={resetStudentId}
+                                        onChange={(e) => {
+                                            setResetStudentId(e.target.value)
+                                            setResetMessage('')
+                                            setResetError('')
+                                        }}
+                                        required
+                                    />
+
+                                </div>
+
+                                {resetError && (
+                                    <p className="error-message" role="alert">
+                                        {resetError}
+                                    </p>
+                                )}
+
+                                {resetMessage && (
+                                    <p className="notice" role="status">
+                                        {resetMessage}
+                                    </p>
+                                )}
+
+                                <button
+                                    type="submit"
+                                    className="login-button"
+                                    disabled={resetting}
+                                >
+                                    {resetting
+                                        ? 'Đang đặt lại mật khẩu...'
+                                        : 'Đặt lại mật khẩu'}
+                                </button>
+
+                            </form>
+
+                        </article>
+
+                    </div>
+
+                </section>
+
+            </main>
+
+        </div>
     )
 }
 

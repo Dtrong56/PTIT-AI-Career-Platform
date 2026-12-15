@@ -4,8 +4,12 @@ import CVJDAnalysisPage from './CVJDAnalysisPage'
 import AIInterviewPage from './AIInterviewPage'
 import StudentOverviewPage from './StudentOverviewPage'
 import AnalysisHistoryPage from './AnalysisHistoryPage'
+import CVDiagnosisPage from './CVDiagnosisPage'
+import CVDiagnosisHistoryPage from './CVDiagnosisHistoryPage'
+
 
 import { getStudentDashboard } from '../services/studentDashboardService'
+
 
 const menuItems = [
     { id: 'overview', label: 'Tổng quan' },
@@ -14,6 +18,8 @@ const menuItems = [
     { id: 'analysis', label: 'Phân tích CV-JD' },
     { id: 'interview', label: 'Phỏng vấn AI' },
     { id: 'history', label: 'Lịch sử phân tích' },
+    { id: 'diagnosis', label: 'Chẩn đoán CV' },
+    { id: 'diagnosis-history', label: 'Lịch sử chẩn đoán' },
 ]
 
 function DashboardOverview() {
@@ -153,6 +159,13 @@ function StudentDashboardPage({ onLogout, accessToken }) {
         if (activeMenu === 'history') {
             return <AnalysisHistoryPage accessToken={accessToken} />
         }
+        if (activeMenu === 'diagnosis') {
+            return <CVDiagnosisPage accessToken={accessToken} />
+        }
+
+        if (activeMenu === 'diagnosis-history') {
+            return <CVDiagnosisHistoryPage accessToken={accessToken} />
+        }
 
         return (
             <section className="dashboard-placeholder">
@@ -184,9 +197,8 @@ function StudentDashboardPage({ onLogout, accessToken }) {
                         <button
                             key={item.id}
                             type="button"
-                            className={`dashboard-nav-item ${
-                                activeMenu === item.id ? 'active' : ''
-                            }`}
+                            className={`dashboard-nav-item ${activeMenu === item.id ? 'active' : ''
+                                }`}
                             onClick={() => setActiveMenu(item.id)}
                         >
                             {item.label}
