@@ -8,8 +8,13 @@ import com.ptit.ai_engine_service.service.similarity.SimilarityService;
 import com.ptit.ai_engine_service.service.skillgap.SkillGapService;
 import org.springframework.stereotype.Service;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Service
 public class CVJDAnalysisService {
+
+    private static final Logger log = LoggerFactory.getLogger(CVJDAnalysisService.class);
 
     private final ObjectMapper objectMapper;
     private final SimilarityService similarityService;
@@ -56,6 +61,14 @@ public class CVJDAnalysisService {
                 semanticScore,
                 skillScore,
                 hasSkills);
+
+        log.info(
+                "[CV-JD ANALYSIS] AnalysisId: {}, Raw Cosine: {}, Semantic Score: {}, Skill Score: {}, Match Score: {}",
+                request.analysisId(),
+                similarityResult.cosineSimilarity(),
+                semanticScore,
+                skillScore,
+                matchScore);
 
         // 5. Return analysis result.
         return new CVAnalysisResult(
