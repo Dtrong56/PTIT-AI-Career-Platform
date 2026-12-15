@@ -1,0 +1,478 @@
+/* ========================================
+   CV DIAGNOSIS - PAGE & HISTORY
+======================================== */
+
+.cvdiag-page {
+    width: 100%;
+    min-width: 0;
+    color: #1e293b;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.cvdiag-page * {
+    box-sizing: border-box;
+}
+
+.cvdiag-page-heading {
+    margin-bottom: 28px;
+}
+
+.cvdiag-page-heading h1 {
+    margin: 8px 0;
+    color: #0f172a;
+    font-size: 28px;
+    line-height: 1.4;
+}
+
+.cvdiag-page-heading p {
+    max-width: 760px;
+    margin: 0;
+    color: #64748b;
+}
+
+.cvdiag-page-section-heading {
+    margin-bottom: 16px;
+}
+
+.cvdiag-page-section-heading h2,
+.cvdiag-page-panel h2 {
+    margin: 0 0 8px;
+    color: #0f172a;
+    font-size: 18px;
+}
+
+.cvdiag-page-section-heading p {
+    margin: 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+/* CV and JD selection */
+
+.cvdiag-selection-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+.cvdiag-page-card,
+.cvdiag-page-panel {
+    min-width: 0;
+    padding: 22px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #ffffff;
+    box-shadow: 0 4px 15px rgba(15, 23, 42, 0.03);
+    overflow-wrap: anywhere;
+}
+
+.cvdiag-page-panel {
+    margin-bottom: 24px;
+}
+
+.cvdiag-page-panel>p {
+    margin: 8px 0;
+}
+
+.cvdiag-selection-heading {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.cvdiag-selection-heading h2 {
+    margin: 0;
+    color: #0f172a;
+    font-size: 17px;
+}
+
+.cvdiag-selection-heading p {
+    margin: 4px 0 0;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.cvdiag-document-icon {
+    display: flex;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    color: #b91c1c;
+    background: #fee2e2;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.cvdiag-selection-grid>article:nth-child(2) .cvdiag-document-icon {
+    color: #1d4ed8;
+    background: #dbeafe;
+}
+
+.cvdiag-selection-empty,
+.cvdiag-selected-data {
+    min-height: 155px;
+    padding: 18px 0;
+}
+
+.cvdiag-selection-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.cvdiag-selection-empty strong,
+.cvdiag-selected-data strong {
+    color: #334155;
+    font-size: 15px;
+}
+
+.cvdiag-selection-empty p,
+.cvdiag-selected-data p {
+    margin: 7px 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.cvdiag-selected-data>.cvdiag-status {
+    margin-top: 8px;
+}
+
+.cvdiag-selection-grid .cvdiag-secondary-button {
+    width: 100%;
+}
+
+/* Buttons */
+
+.cvdiag-secondary-button {
+    min-height: 38px;
+    padding: 8px 14px;
+    border: 1px solid #b91c1c;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #b91c1c;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cvdiag-secondary-button:hover:not(:disabled) {
+    background: #fef2f2;
+}
+
+.cvdiag-secondary-button:disabled {
+    border-color: #e2e8f0;
+    background: #f8fafc;
+    color: #94a3b8;
+    cursor: not-allowed;
+}
+
+.cvdiag-page button:focus-visible,
+.cvdiag-page input:focus-visible,
+.cvdiag-page select:focus-visible {
+    outline: 2px solid #b91c1c;
+    outline-offset: 3px;
+}
+
+/* Diagnosis features */
+
+.cvdiag-feature-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 18px;
+}
+
+.cvdiag-feature-grid article {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    background: #f8fafc;
+}
+
+.cvdiag-feature-grid strong {
+    color: #0f172a;
+    font-size: 14px;
+}
+
+.cvdiag-feature-grid p {
+    margin: 8px 0 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+/* Diagnosis execution */
+
+.cvdiag-page-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 20px;
+    padding-top: 18px;
+    border-top: 1px solid #e2e8f0;
+}
+
+.cvdiag-page-actions .cvdiag-primary-button {
+    min-width: 175px;
+}
+
+.cvdiag-task-panel {
+    padding: 16px;
+    margin-top: 18px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+.cvdiag-task-panel>strong {
+    font-size: 16px;
+    color: #0f172a;
+}
+
+.cvdiag-task-panel>p {
+    margin: 6px 0 12px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.cvdiag-task-panel>.cvdiag-secondary-button {
+    margin-top: 14px;
+}
+
+.cvdiag-page .cvdiag-notice p {
+    margin: 0 0 8px;
+}
+
+.cvdiag-page .cvdiag-notice p:last-child {
+    margin-bottom: 0;
+}
+
+.cvdiag-processing {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    color: #92400e;
+}
+
+.cvdiag-spinner {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    border: 3px solid #fed7aa;
+    border-top-color: #b45309;
+    border-radius: 50%;
+    animation: cvdiag-spin 0.9s linear infinite;
+}
+
+@keyframes cvdiag-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .cvdiag-spinner {
+        animation: none;
+    }
+}
+
+/* Diagnosis history */
+
+.cvdiag-history-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.cvdiag-history-summary .cvdiag-page-card {
+    padding: 18px;
+}
+
+.cvdiag-history-summary span {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.cvdiag-history-summary strong {
+    display: block;
+    margin-top: 10px;
+    color: #0f172a;
+    font-size: 28px;
+}
+
+.cvdiag-history-summary article:nth-child(2) strong {
+    color: #166534;
+}
+
+.cvdiag-history-summary article:nth-child(3) strong {
+    color: #92400e;
+}
+
+.cvdiag-history-summary article:nth-child(4) strong {
+    color: #b91c1c;
+}
+
+.cvdiag-history-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-bottom: 20px;
+}
+
+.cvdiag-history-heading p {
+    margin: 0;
+}
+
+.cvdiag-history-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+.cvdiag-history-filters input,
+.cvdiag-history-filters select {
+    min-width: 0;
+    min-height: 40px;
+    padding: 10px 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #334155;
+    font-family: inherit;
+    font-size: 13px;
+}
+
+.cvdiag-history-filters input {
+    flex: 1 1 240px;
+}
+
+.cvdiag-history-filters select {
+    flex: 0 1 190px;
+}
+
+.cvdiag-history-table-wrapper {
+    width: 100%;
+    margin-top: 16px;
+    overflow-x: auto;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+}
+
+.cvdiag-history-table {
+    width: 100%;
+    min-width: 900px;
+    border-collapse: collapse;
+    text-align: left;
+    font-size: 13px;
+}
+
+.cvdiag-history-table th {
+    padding: 14px 12px;
+    color: #475569;
+    background: #f8fafc;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.cvdiag-history-table td {
+    padding: 14px 12px;
+    border-top: 1px solid #e2e8f0;
+    color: #334155;
+    vertical-align: middle;
+}
+
+.cvdiag-history-table td:nth-child(3) {
+    min-width: 155px;
+    max-width: 260px;
+    overflow-wrap: anywhere;
+}
+
+.cvdiag-history-table .cvdiag-secondary-button {
+    white-space: nowrap;
+}
+
+.cvdiag-history-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+.cvdiag-history-table .cvdiag-table-empty {
+    padding: 40px 16px;
+    text-align: center;
+    color: #64748b;
+}
+
+.cvdiag-history-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 16px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+/* Responsive */
+
+@media (max-width: 900px) {
+    .cvdiag-history-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 700px) {
+
+    .cvdiag-selection-grid,
+    .cvdiag-feature-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .cvdiag-page-card,
+    .cvdiag-page-panel {
+        padding: 16px;
+    }
+
+    .cvdiag-page-heading h1 {
+        font-size: 23px;
+    }
+
+    .cvdiag-page-actions>button {
+        width: 100%;
+    }
+}
+
+@media (max-width: 480px) {
+    .cvdiag-history-summary {
+        gap: 10px;
+    }
+
+    .cvdiag-history-summary .cvdiag-page-card {
+        padding: 12px;
+    }
+
+    .cvdiag-history-summary strong {
+        font-size: 24px;
+    }
+
+    .cvdiag-history-filters input,
+    .cvdiag-history-filters select {
+        flex: 1 1 100%;
+    }
+}

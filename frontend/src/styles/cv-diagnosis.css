@@ -1,0 +1,497 @@
+/* ========================================
+   CV DIAGNOSIS - AUDIT REPORT
+======================================== */
+
+.cvdiag-result-dialog {
+    box-sizing: border-box;
+    width: min(1080px, calc(100% - 32px));
+    max-width: none;
+    max-height: 92vh;
+    margin: auto;
+    padding: 0;
+    overflow: hidden;
+    border: none;
+    border-radius: 16px;
+    background: #ffffff;
+    color: #1e293b;
+    font-family: inherit;
+    box-shadow: 0 20px 60px rgba(15, 23, 42, 0.22);
+}
+
+.cvdiag-result-dialog[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.cvdiag-result-dialog::backdrop {
+    background: rgba(15, 23, 42, 0.5);
+}
+
+.cvdiag-result-dialog * {
+    box-sizing: border-box;
+}
+
+.cvdiag-result-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    flex-shrink: 0;
+    padding: 22px 28px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.cvdiag-eyebrow {
+    color: #b91c1c;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+.cvdiag-result-header h2 {
+    margin: 8px 0;
+    color: #0f172a;
+    font-size: 23px;
+}
+
+.cvdiag-result-header p {
+    margin: 0;
+    color: #64748b;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.cvdiag-close-button {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border: none;
+    border-radius: 8px;
+    background: #f1f5f9;
+    color: #64748b;
+    font-size: 22px;
+    cursor: pointer;
+}
+
+.cvdiag-close-button:hover {
+    background: #e2e8f0;
+}
+
+.cvdiag-result-body {
+    min-height: 0;
+    overflow-y: auto;
+    padding: 24px 28px;
+    background: #f8fafc;
+    line-height: 1.65;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+.cvdiag-report-meta {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 18px;
+    margin-bottom: 20px;
+    padding: 16px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.cvdiag-score-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 22px;
+}
+
+.cvdiag-score-card {
+    min-width: 0;
+    padding: 22px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+
+.cvdiag-score-card h3 {
+    margin: 0;
+    font-size: 15px;
+    color: #475569;
+}
+
+.cvdiag-score-value {
+    display: block;
+    margin: 14px 0;
+    color: #b91c1c;
+    font-size: 32px;
+    line-height: 1.3;
+}
+
+.cvdiag-score-card p {
+    margin: 10px 0 0;
+    color: #64748b;
+    font-size: 13px;
+}
+
+.cvdiag-progress {
+    display: block;
+    width: 100%;
+    height: 10px;
+    overflow: hidden;
+    border: none;
+    border-radius: 10px;
+    background: #e2e8f0;
+    accent-color: #b91c1c;
+}
+
+.cvdiag-progress::-webkit-progress-bar {
+    background: #e2e8f0;
+    border-radius: 10px;
+}
+
+.cvdiag-progress::-webkit-progress-value {
+    background: #b91c1c;
+    border-radius: 10px;
+}
+
+.cvdiag-progress::-moz-progress-bar {
+    background: #b91c1c;
+    border-radius: 10px;
+}
+
+/* Report sections */
+
+.cvdiag-section {
+    min-width: 0;
+    padding: 22px;
+    margin-bottom: 20px;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    background: #ffffff;
+}
+
+.cvdiag-section:last-child {
+    margin-bottom: 0;
+}
+
+.cvdiag-section h3 {
+    margin: 0 0 12px;
+    font-size: 18px;
+    color: #0f172a;
+}
+
+.cvdiag-section h4 {
+    margin: 0 0 10px;
+    color: #334155;
+    font-size: 14px;
+}
+
+.cvdiag-muted {
+    color: #64748b;
+    font-size: 13px;
+}
+
+.cvdiag-section>.cvdiag-muted {
+    margin: 10px 0 16px;
+}
+
+.cvdiag-notice {
+    margin-top: 14px;
+    padding: 13px 15px;
+    border-radius: 8px;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 13px;
+}
+
+.cvdiag-status {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    padding: 5px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.cvdiag-neutral {
+    color: #475569;
+    background: #f1f5f9;
+}
+
+.cvdiag-success {
+    color: #166534;
+    background: #dcfce7;
+}
+
+.cvdiag-warning {
+    color: #92400e;
+    background: #fef3c7;
+}
+
+.cvdiag-danger {
+    color: #b91c1c;
+    background: #fee2e2;
+}
+
+/* Keyword Analysis */
+
+.cvdiag-keyword-summary {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 18px 0;
+}
+
+.cvdiag-keyword-summary>div {
+    padding: 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background: #f8fafc;
+}
+
+.cvdiag-keyword-summary span {
+    display: block;
+    color: #64748b;
+    font-size: 12px;
+}
+
+.cvdiag-keyword-summary strong {
+    display: block;
+    margin-top: 8px;
+    color: #0f172a;
+    font-size: 24px;
+}
+
+.cvdiag-keyword-group {
+    margin-top: 20px;
+}
+
+.cvdiag-keyword-group p {
+    margin: 0;
+}
+
+.cvdiag-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+/* Readability & Layout */
+
+.cvdiag-layout-summary {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 16px 0;
+    padding: 14px;
+    border-radius: 8px;
+    background: #f8fafc;
+}
+
+.cvdiag-layout-summary span {
+    color: #b91c1c;
+    font-size: 20px;
+    font-weight: 700;
+}
+
+.cvdiag-layout-list {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.cvdiag-layout-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 15px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.cvdiag-layout-item:last-child {
+    border-bottom: none;
+}
+
+/* STAR Analysis */
+
+.cvdiag-star-entry {
+    min-width: 0;
+    padding: 18px;
+    margin-top: 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+.cvdiag-star-entry h4 {
+    margin-top: 6px;
+    font-size: 16px;
+}
+
+.cvdiag-star-entry p {
+    margin: 8px 0;
+    white-space: pre-wrap;
+}
+
+.cvdiag-star-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.cvdiag-star-card {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    background: #f8fafc;
+}
+
+.cvdiag-star-card h5 {
+    margin: 0 0 4px;
+    color: #0f172a;
+    font-size: 14px;
+}
+
+.cvdiag-star-card>div {
+    margin-top: 10px;
+}
+
+.cvdiag-star-card p {
+    margin: 10px 0 0;
+    font-size: 13px;
+}
+
+.cvdiag-suggestion {
+    margin-top: 16px;
+    padding: 15px;
+    border-left: 3px solid #2563eb;
+    border-radius: 6px;
+    background: #eff6ff;
+    color: #334155;
+}
+
+.cvdiag-suggestion strong {
+    color: #1d4ed8;
+    font-size: 13px;
+}
+
+/* Recommendations */
+
+.cvdiag-recommendations {
+    padding-left: 24px;
+    margin: 16px 0;
+}
+
+.cvdiag-recommendations li {
+    padding: 14px;
+    margin-bottom: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+}
+
+.cvdiag-recommendations h4 {
+    margin: 10px 0 0;
+}
+
+.cvdiag-recommendations p {
+    margin: 8px 0 0;
+    white-space: pre-wrap;
+}
+
+/* Footer and buttons */
+
+.cvdiag-result-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 16px 28px;
+    border-top: 1px solid #e2e8f0;
+    background: #ffffff;
+}
+
+.cvdiag-result-footer span {
+    color: #64748b;
+    font-size: 12px;
+}
+
+.cvdiag-primary-button {
+    min-height: 40px;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 8px;
+    background: #b91c1c;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.cvdiag-primary-button:hover:not(:disabled) {
+    background: #991b1b;
+}
+
+.cvdiag-primary-button:disabled {
+    background: #cbd5e1;
+    cursor: not-allowed;
+}
+
+/* Responsive */
+
+@media (max-width: 700px) {
+    .cvdiag-result-dialog {
+        width: calc(100% - 20px);
+        max-height: 95vh;
+    }
+
+    .cvdiag-result-header,
+    .cvdiag-result-body,
+    .cvdiag-result-footer {
+        padding: 16px;
+    }
+
+    .cvdiag-report-meta,
+    .cvdiag-score-grid,
+    .cvdiag-star-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .cvdiag-section {
+        padding: 16px;
+    }
+}
+
+@media (max-width: 480px) {
+    .cvdiag-keyword-summary {
+        grid-template-columns: 1fr;
+    }
+
+    .cvdiag-layout-item {
+        flex-wrap: wrap;
+    }
+
+    .cvdiag-result-footer button {
+        width: 100%;
+    }
+
+    .cvdiag-result-header h2 {
+        font-size: 19px;
+    }
+
+    .cvdiag-star-entry {
+        padding: 12px;
+    }
+}
