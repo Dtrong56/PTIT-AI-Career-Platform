@@ -153,9 +153,9 @@ public class JDServiceImpl implements JDService {
         public List<JDDetailResponse> getJDs(String studentId) {
 
                 // 1. Kiểm tra sinh viên tồn tại
-                if (!studentRepository.existsById(studentId)) {
-                        throw new RuntimeException("Student not found: " + studentId);
-                }
+                // if (!studentRepository.existsById(studentId)) {
+                // throw new RuntimeException("Student not found: " + studentId);
+                // }
 
                 // 2. Query JD theo studentId
                 List<JD> jds = jdRepository.findByStudent_StudentId(studentId);

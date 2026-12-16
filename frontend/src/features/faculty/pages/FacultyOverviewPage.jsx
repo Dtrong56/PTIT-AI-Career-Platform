@@ -141,11 +141,11 @@ function FacultyOverviewPage({ dashboardData }) {
 
             <div className="dashboard-page-heading">
                 <h1>Tổng quan hoạt động</h1>
-                <p>
+                {/* <p>
                     Theo dõi tình hình phân tích CV,
                     kỹ năng sinh viên và kết quả phỏng vấn
                     theo từng nhóm vị trí tuyển dụng.
-                </p>
+                </p> */}
             </div>
 
             {/* KPI */}
@@ -160,9 +160,9 @@ function FacultyOverviewPage({ dashboardData }) {
                             {totalCVAnalysis}
                         </p>
 
-                        <span className="dashboard-status">
+                        {/* <span className="dashboard-status">
                             Tổng số lượt phân tích
-                        </span>
+                        </span> */}
                     </article>
                 </div>
             </section>
