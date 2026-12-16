@@ -34,17 +34,20 @@ public class SkillGapService {
     private final SimilarityService similarityService;
     private final SkillNormalizationService skillNormalizationService;
     private final SkillHierarchy skillHierarchy;
+    private final SemanticEvidenceEvaluator semanticEvidenceEvaluator;
 
     // Constructor
     public SkillGapService(
             ObjectMapper objectMapper,
             SimilarityService similarityService,
             SkillNormalizationService skillNormalizationService,
-            SkillHierarchy skillHierarchy) {
+            SkillHierarchy skillHierarchy,
+            SemanticEvidenceEvaluator semanticEvidenceEvaluator) {
         this.objectMapper = objectMapper;
         this.similarityService = similarityService;
         this.skillNormalizationService = skillNormalizationService;
         this.skillHierarchy = skillHierarchy;
+        this.semanticEvidenceEvaluator = semanticEvidenceEvaluator;
     }
 
     /**
@@ -79,6 +82,33 @@ public class SkillGapService {
                 jdSkills.size());
 
         Map<String, SkillCandidate> cvSkills = extractCVSkills(cv, jdSkills);
+
+        // Prepare CV paragraphs for semantic evidence evaluation.
+        List<SemanticEvidenceEvaluator.CvParagraph> cvParagraphs = extractCVParagraphs(cv);
+
+        // Prepare JD skill requirements.
+        List<SemanticEvidenceEvaluator.SkillRequirement> requirements = new ArrayList<>();
+
+        for (JsonNode jdSkill : jdSkills) {
+
+            String skillName = jdSkill.path("name").asText("").trim();
+
+            if (skillName.isBlank()) {
+                continue;
+            }
+
+            String skillKey = normalizeSkill(skillName);
+
+            requirements.add(
+                    new SemanticEvidenceEvaluator.SkillRequirement(
+                            skillKey,
+                            skillName));
+        }
+
+        // One Gemini call for all JD skills.
+        Map<String, SemanticEvidenceEvaluator.SemanticEvidence> semanticEvidence = semanticEvidenceEvaluator.evaluate(
+                requirements,
+                cvParagraphs);
 
         log.info(
                 "[SKILL-GAP] CV skill extraction completed: candidates={}",
@@ -135,6 +165,7 @@ public class SkillGapService {
                     type,
                     cvSkills,
                     skillEmbeddings,
+                    semanticEvidence,
                     requirementGroup,
                     requirementOperator);
 
@@ -214,6 +245,7 @@ public class SkillGapService {
             SkillType type,
             Map<String, SkillCandidate> cvSkills,
             Map<String, float[]> skillEmbeddings,
+            Map<String, SemanticEvidenceEvaluator.SemanticEvidence> semanticEvidence,
             String requirementGroup,
             RequirementOperator requirementOperator) {
 
@@ -223,12 +255,30 @@ public class SkillGapService {
         SkillCandidate exactMatch = cvSkills.get(normalizedJD);
 
         if (exactMatch != null) {
+
             if (exactMatch.hasEvidence()) {
                 return matched(
                         jdSkill,
                         type,
                         1.0,
                         exactMatch.evidenceSummary(),
+                        requirementGroup,
+                        requirementOperator);
+            }
+
+            // CV lists the exact skill, but has no direct evidence.
+            // Allow Gemini to verify practical evidence before UNCLEAR.
+            SemanticEvidenceEvaluator.SemanticEvidence evaluatedEvidence = semanticEvidence.get(normalizedJD);
+
+            if (evaluatedEvidence != null) {
+                return matched(
+                        jdSkill,
+                        type,
+                        1.0,
+                        "Semantic evidence verified by AI. "
+                                + "Source: " + evaluatedEvidence.source()
+                                + ". Evidence: " + evaluatedEvidence.evidence()
+                                + ". Reason: " + evaluatedEvidence.reason(),
                         requirementGroup,
                         requirementOperator);
             }
@@ -284,6 +334,28 @@ public class SkillGapService {
         }
 
         log.debug("[SKILL-GAP] No hierarchical match with evidence. Checking semantic similarity...");
+
+        // 3. Semantic Evidence Evaluation (Gemini)
+        SemanticEvidenceEvaluator.SemanticEvidence evaluatedEvidence = semanticEvidence.get(normalizedJD);
+
+        if (evaluatedEvidence != null) {
+
+            log.info(
+                    "[SKILL-GAP] Semantic evidence accepted: skill={}, source={}",
+                    jdSkill,
+                    evaluatedEvidence.source());
+
+            return matched(
+                    jdSkill,
+                    type,
+                    1.0,
+                    "Semantic evidence verified by AI. "
+                            + "Source: " + evaluatedEvidence.source()
+                            + ". Evidence: " + evaluatedEvidence.evidence()
+                            + ". Reason: " + evaluatedEvidence.reason(),
+                    requirementGroup,
+                    requirementOperator);
+        }
 
         // 3. Semantic matching
         SkillCandidate bestCandidateWithEvidence = null;
@@ -798,8 +870,7 @@ public class SkillGapService {
                         continue;
                     }
 
-                    if (containsSkillPhrase(content, jdSkill)
-                            || hasActionEvidence(jdSkill, content)) {
+                    if (containsSkillPhrase(content, jdSkill)) {
 
                         addSkill(
                                 skills,
@@ -814,8 +885,7 @@ public class SkillGapService {
                 String content = description.asText().trim();
 
                 if (!content.isBlank()
-                        && (containsSkillPhrase(content, jdSkill)
-                                || hasActionEvidence(jdSkill, content))) {
+                        && containsSkillPhrase(content, jdSkill)) {
 
                     addSkill(
                             skills,
@@ -1034,107 +1104,98 @@ public class SkillGapService {
     }
 
     /**
-     * Check if the description contains action evidence for the given JD skill.
-     * This method looks for specific action phrases that indicate practical
-     * experience with the skill.
+     * Extract CV paragraphs from the structured CV JSON.
      *
-     * @param jdSkill     The JD skill to check for evidence.
-     * @param description The description text from the CV.
-     * @return true if action evidence is found, false otherwise.
+     * @param cv The structured CV in JSON format.
+     * @return A list of CvParagraph objects representing the extracted paragraphs.
      */
-    private boolean hasActionEvidence(
-            String jdSkill,
-            String description) {
+    private List<SemanticEvidenceEvaluator.CvParagraph> extractCVParagraphs(
+            JsonNode cv) {
 
-        if (jdSkill == null || description == null
-                || jdSkill.isBlank() || description.isBlank()) {
-            return false;
-        }
+        List<SemanticEvidenceEvaluator.CvParagraph> paragraphs = new ArrayList<>();
 
-        String normalizedSkill = normalizeSkill(jdSkill);
+        extractParagraphs(
+                paragraphs,
+                cv.path("experience"),
+                "Work experience");
 
-        List<String> actionPhrases = switch (normalizedSkill) {
+        extractParagraphs(
+                paragraphs,
+                cv.path("projects"),
+                "Projects");
 
-            case "requirements elicitation" -> List.of(
-                    "conducted interviews",
-                    "interviewed stakeholders",
-                    "stakeholder interviews",
-                    "conducted workshops",
-                    "facilitated workshops",
-                    "distributed surveys",
-                    "collected requirements",
-                    "gathered requirements",
-                    "elicited requirements",
-                    "phỏng vấn các bên liên quan",
-                    "thu thập yêu cầu",
-                    "khảo sát người dùng",
-                    "làm việc với các bên liên quan để thu thập");
-
-            case "business process analysis" -> List.of(
-                    "as-is",
-                    "to-be",
-                    "analyzed business processes",
-                    "analysed business processes",
-                    "analyzed existing processes",
-                    "analysed existing processes",
-                    "business process analysis",
-                    "phân tích quy trình nghiệp vụ",
-                    "phân tích quy trình hiện tại",
-                    "phân tích quy trình");
-
-            case "business process modeling",
-                    "business process modelling" ->
-                List.of(
-                        "bpmn",
-                        "process flow diagram",
-                        "workflow diagram",
-                        "business process diagram",
-                        "modeled business processes",
-                        "modelled business processes",
-                        "vẽ sơ đồ quy trình",
-                        "mô hình hóa quy trình",
-                        "mô hình hoá quy trình");
-
-            case "process improvement" -> List.of(
-                    "proposed process improvements",
-                    "identified process bottlenecks",
-                    "optimized workflow",
-                    "optimised workflow",
-                    "streamlined the process",
-                    "automated the process",
-                    "improved existing processes",
-                    "đề xuất cải tiến quy trình",
-                    "cải tiến quy trình",
-                    "tối ưu quy trình",
-                    "tự động hóa quy trình",
-                    "tự động hoá quy trình");
-
-            case "technical documentation" -> List.of(
-                    "brd",
-                    "srs",
-                    "frd",
-                    "functional specification",
-                    "system specification",
-                    "technical specification",
-                    "user guide",
-                    "user manual",
-                    "tài liệu đặc tả",
-                    "tài liệu hướng dẫn sử dụng",
-                    "viết tài liệu yêu cầu");
-
-            default -> List.of();
-        };
-
-        for (String phrase : actionPhrases) {
-
-            if (containsPhrase(description, phrase)) {
-                return true;
-            }
-        }
-
-        return false;
+        return paragraphs;
     }
 
+    /**
+     * Extract CV paragraphs from the structured CV JSON.
+     *
+     * @param cv The structured CV in JSON format.
+     * @return A list of CvParagraph objects representing the extracted paragraphs.
+     */
+    private void extractParagraphs(
+            List<SemanticEvidenceEvaluator.CvParagraph> paragraphs,
+            JsonNode items,
+            String source) {
+
+        if (items == null || !items.isArray()) {
+            return;
+        }
+
+        for (JsonNode item : items) {
+
+            JsonNode description = item.path("description");
+
+            if (description.isTextual()) {
+
+                addParagraph(
+                        paragraphs,
+                        source,
+                        description.asText());
+
+            } else if (description.isArray()) {
+
+                for (JsonNode sentence : description) {
+
+                    if (sentence.isTextual()) {
+                        addParagraph(
+                                paragraphs,
+                                source,
+                                sentence.asText());
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Add a CV paragraph to the list if it is not blank.
+     *
+     * @param paragraphs The list of CvParagraph objects to add to.
+     * @param source     The source description for the paragraph.
+     * @param content    The content of the paragraph.
+     */
+    private void addParagraph(
+            List<SemanticEvidenceEvaluator.CvParagraph> paragraphs,
+            String source,
+            String content) {
+
+        if (content == null || content.isBlank()) {
+            return;
+        }
+
+        String cleaned = content.trim();
+
+        paragraphs.add(
+                new SemanticEvidenceEvaluator.CvParagraph(
+                        source,
+                        cleaned));
+    }
+
+    /**
+     * Record class to represent a unique key for OR groups based on group name and
+     * skill type.
+     */
     private record OrGroupKey(
             String group,
             SkillType type) {
