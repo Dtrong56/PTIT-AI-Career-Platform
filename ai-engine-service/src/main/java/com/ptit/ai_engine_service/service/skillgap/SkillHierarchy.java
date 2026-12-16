@@ -3,6 +3,7 @@ package com.ptit.ai_engine_service.service.skillgap;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.ptit.ai_engine_service.service.normalization.skill.SkillNormalizationService;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ClassPathResource;
@@ -11,10 +12,10 @@ import org.springframework.stereotype.Component;
 import java.io.InputStream;
 import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 @Slf4j
 @Component
@@ -23,17 +24,17 @@ public class SkillHierarchy {
     private static final String HIERARCHY_FILE = "skill-dictionary/skill-hierarchy.json";
 
     private final ObjectMapper objectMapper;
+    private final SkillNormalizationService normalizationService;
 
     private Map<String, Set<String>> skillRelations = Collections.emptyMap();
 
-    public SkillHierarchy(ObjectMapper objectMapper) {
+    public SkillHierarchy(
+            ObjectMapper objectMapper,
+            SkillNormalizationService normalizationService) {
         this.objectMapper = objectMapper;
+        this.normalizationService = normalizationService;
     }
 
-    /**
-     * Load skill relationships from JSON
-     * once when AI Engine starts.
-     */
     @PostConstruct
     public void loadSkillHierarchy() {
 
@@ -57,24 +58,35 @@ public class SkillHierarchy {
 
                 rawRelations.forEach((jdSkill, relatedSkills) -> {
 
-                    String normalizedJD = normalize(jdSkill);
+                    String normalizedJD = canonicalize(jdSkill);
 
                     if (normalizedJD.isBlank()) {
                         return;
                     }
 
-                    Set<String> normalizedRelatedSkills = relatedSkills.stream()
-                            .map(this::normalize)
-                            .filter(skill -> !skill.isBlank())
-                            .collect(Collectors.toUnmodifiableSet());
-
-                    normalizedRelations.put(
+                    Set<String> normalizedRelatedSkills = normalizedRelations.computeIfAbsent(
                             normalizedJD,
-                            normalizedRelatedSkills);
+                            key -> new LinkedHashSet<>());
+
+                    if (relatedSkills == null) {
+                        return;
+                    }
+
+                    relatedSkills.stream()
+                            .map(this::canonicalize)
+                            .filter(skill -> !skill.isBlank())
+                            .filter(skill -> !skill.equals(normalizedJD))
+                            .forEach(normalizedRelatedSkills::add);
                 });
 
-                this.skillRelations = Collections.unmodifiableMap(
-                        normalizedRelations);
+                Map<String, Set<String>> immutableRelations = new LinkedHashMap<>();
+
+                normalizedRelations.forEach((key, value) -> immutableRelations.put(
+                        key,
+                        Collections.unmodifiableSet(
+                                new LinkedHashSet<>(value))));
+
+                this.skillRelations = Collections.unmodifiableMap(immutableRelations);
             }
 
             log.info(
@@ -97,8 +109,7 @@ public class SkillHierarchy {
      * Check whether a CV skill is related
      * to a JD skill according to configured rules.
      *
-     * Direction:
-     * JD skill -> related CV skills.
+     * Direction: JD skill -> related CV skills.
      */
     public boolean isPartialMatch(
             String jdSkill,
@@ -108,8 +119,12 @@ public class SkillHierarchy {
             return false;
         }
 
-        String normalizedJD = normalize(jdSkill);
-        String normalizedCV = normalize(cvSkill);
+        String normalizedJD = canonicalize(jdSkill);
+        String normalizedCV = canonicalize(cvSkill);
+
+        if (normalizedJD.isBlank() || normalizedCV.isBlank()) {
+            return false;
+        }
 
         Set<String> relatedSkills = skillRelations.get(normalizedJD);
 
@@ -118,22 +133,27 @@ public class SkillHierarchy {
     }
 
     /**
-     * Normalize skill names for comparison.
+     * Convert a skill name or alias into its canonical name.
+     * Unknown skills are retained in normalized lowercase form.
      */
-    private String normalize(String skill) {
+    private String canonicalize(String skill) {
 
-        if (skill == null) {
+        if (skill == null || skill.isBlank()) {
             return "";
         }
 
-        return skill.trim()
+        SkillNormalizationService.NormalizedSkill normalized = normalizationService.normalize(skill, null);
+
+        if (normalized == null || normalized.name() == null) {
+            return "";
+        }
+
+        return normalized.name()
+                .trim()
                 .toLowerCase(Locale.ROOT)
                 .replaceAll("\\s+", " ");
     }
 
-    /**
-     * Return the number of configured JD skill rules.
-     */
     public int getRelationshipCount() {
         return skillRelations.size();
     }

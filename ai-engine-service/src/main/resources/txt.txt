@@ -1,2 +1,8 @@
-{ "id": "S079", "name": "Data Structures and Algorithms", "aliases": ["DSA", "Data Structures", "Algorithms", "Cấu trúc dữ liệu và giải thuật",
-    "Cấu trúc dữ liệu & giải thuật"], "category": "OTHER" },
+{
+      "name": "User Acceptance Testing",
+      "aliases": [
+        "UAT",
+        "Kiểm thử UAT",
+        "Kiểm thử chấp nhận người dùng"
+      ]
+    }

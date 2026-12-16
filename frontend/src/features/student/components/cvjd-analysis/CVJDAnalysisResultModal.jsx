@@ -277,14 +277,17 @@ function CVJDAnalysisResultModal({ cv, jd, analysis, onClose }) {
                                         </p>
                                         ) : (matchedSkills.map((item) => {
                                             // Trường hợp nhóm OR đã được đáp ứng.                                            
+                                            
+                                            // Nhóm OR không có bất kỳ skill MATCHED nào.
                                             if (item.kind === 'or-group') {
-                                                const { groupName, skills, matchedSkill } = item
+                                                const { groupName, skills } = item
 
                                                 return (
                                                     <div
-                                                        className="cvjd-or-group"
+                                                        className="cvjd-or-group is-missing"
                                                         key={`or-${groupName}`}
                                                     >
+                                                        {/* Header nhóm */}
                                                         <div className="cvjd-or-group-header">
                                                             <div className="cvjd-or-group-title">
                                                                 <strong>Nhóm yêu cầu</strong>
@@ -293,52 +296,60 @@ function CVJDAnalysisResultModal({ cv, jd, analysis, onClose }) {
 
                                                             <span className="cvjd-or-status">
                                                                 <span className="cvjd-or-status-dot"></span>
-                                                                Đã đáp ứng
+                                                                Chưa đáp ứng
                                                             </span>
                                                         </div>
 
+                                                        {/* Mô tả */}
                                                         <div className="cvjd-or-group-content">
                                                             <p className="cvjd-or-description">
-                                                                JD yêu cầu ít nhất một trong các kỹ năng sau:
+                                                                JD yêu cầu đáp ứng ít nhất một trong các kỹ năng sau:
                                                             </p>
 
+                                                            {/* Danh sách lựa chọn */}
                                                             <div className="cvjd-or-skills">
                                                                 {skills.map((skill) => (
-                                                                    <span
+                                                                    <div
                                                                         key={skill.skillGapId}
-                                                                        className={`cvjd-or-skill ${
-                                                                            skill.matchStatus === 'MATCHED'
-                                                                                ? 'selected'
-                                                                                : ''
-                                                                        }`}
+                                                                        className="cvjd-or-skill"
                                                                     >
-                                                                        {skill.skillName}
+                                                                        <strong>{skill.skillName}</strong>
 
-                                                                        {skill.matchStatus === 'MATCHED' && (
-                                                                            <span className="cvjd-or-check">✓</span>
-                                                                        )}
-                                                                    </span>
+                                                                        <span className="cvjd-or-skill-status">
+                                                                            {getStatusLabel(skill.matchStatus)}
+                                                                        </span>
+                                                                    </div>
                                                                 ))}
                                                             </div>
                                                         </div>
 
-                                                        <div className="cvjd-or-result">
-                                                            <span className="cvjd-or-result-label">
-                                                                Kỹ năng đáp ứng
+                                                        {/* Loại yêu cầu */}
+                                                        <div className="cvjd-or-group-meta">
+                                                            <span>
+                                                                {getSkillTypeLabel(skills[0]?.type)}
                                                             </span>
-
-                                                            <strong>{matchedSkill.skillName}</strong>
+                                                            <span>{skills.length} lựa chọn</span>
+                                                            <span>Điều kiện OR</span>
                                                         </div>
 
-                                                        {matchedSkill.evidence && (
+                                                        {/* Minh chứng nếu có */}
+                                                        {skills.some((skill) => skill.evidence) && (
                                                             <div className="cvjd-or-evidence">
-                                                                <span>Minh chứng:</span> {matchedSkill.evidence}
+                                                                <span>Thông tin minh chứng:</span>
+
+                                                                {skills
+                                                                    .filter((skill) => skill.evidence)
+                                                                    .map((skill) => (
+                                                                        <p key={skill.skillGapId}>
+                                                                            <strong>{skill.skillName}:</strong>{' '}
+                                                                            {skill.evidence}
+                                                                        </p>
+                                                                    ))}
                                                             </div>
                                                         )}
                                                     </div>
                                                 )
                                             }
-
 
                                             // Trường hợp skill độc lập.
                                             const skill = item.skill
