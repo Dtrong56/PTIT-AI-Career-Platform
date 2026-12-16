@@ -9,81 +9,81 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SkillHierarchyTest {
 
-    private SkillHierarchy skillHierarchy;
+        private SkillHierarchy skillHierarchy;
 
-    @BeforeEach
-    void setUp() {
-        skillHierarchy = new SkillHierarchy(
-                new ObjectMapper());
+        @BeforeEach
+        void setUp() {
+                skillHierarchy = new SkillHierarchy(
+                                new ObjectMapper(), null);
 
-        skillHierarchy.loadSkillHierarchy();
-    }
+                skillHierarchy.loadSkillHierarchy();
+        }
 
-    @Test
-    void shouldMatchSpringFrameworkWithSpringBoot() {
+        @Test
+        void shouldMatchSpringFrameworkWithSpringBoot() {
 
-        assertTrue(
-                skillHierarchy.isPartialMatch(
-                        "spring boot",
-                        "spring framework"));
-    }
+                assertTrue(
+                                skillHierarchy.isPartialMatch(
+                                                "spring boot",
+                                                "spring framework"));
+        }
 
-    @Test
-    void shouldMatchTypeScriptWithJavaScript() {
+        @Test
+        void shouldMatchTypeScriptWithJavaScript() {
 
-        assertTrue(
-                skillHierarchy.isPartialMatch(
-                        "typescript",
-                        "javascript"));
-    }
+                assertTrue(
+                                skillHierarchy.isPartialMatch(
+                                                "typescript",
+                                                "javascript"));
+        }
 
-    @Test
-    void shouldMatchNextJsWithReact() {
+        @Test
+        void shouldMatchNextJsWithReact() {
 
-        assertTrue(
-                skillHierarchy.isPartialMatch(
-                        "next.js",
-                        "react"));
-    }
+                assertTrue(
+                                skillHierarchy.isPartialMatch(
+                                                "next.js",
+                                                "react"));
+        }
 
-    @Test
-    void shouldNotMatchUnrelatedSkills() {
+        @Test
+        void shouldNotMatchUnrelatedSkills() {
 
-        assertFalse(
-                skillHierarchy.isPartialMatch(
-                        "spring boot",
-                        "mysql"));
-    }
+                assertFalse(
+                                skillHierarchy.isPartialMatch(
+                                                "spring boot",
+                                                "mysql"));
+        }
 
-    @Test
-    void shouldIgnoreLetterCase() {
+        @Test
+        void shouldIgnoreLetterCase() {
 
-        assertTrue(
-                skillHierarchy.isPartialMatch(
-                        "Spring Boot",
-                        "Spring Framework"));
-    }
+                assertTrue(
+                                skillHierarchy.isPartialMatch(
+                                                "Spring Boot",
+                                                "Spring Framework"));
+        }
 
-    @Test
-    void shouldIgnoreExtraSpaces() {
+        @Test
+        void shouldIgnoreExtraSpaces() {
 
-        assertTrue(
-                skillHierarchy.isPartialMatch(
-                        "  spring boot  ",
-                        " spring   framework "));
-    }
+                assertTrue(
+                                skillHierarchy.isPartialMatch(
+                                                "  spring boot  ",
+                                                " spring   framework "));
+        }
 
-    @Test
-    void shouldReturnFalseForNullSkills() {
+        @Test
+        void shouldReturnFalseForNullSkills() {
 
-        assertFalse(
-                skillHierarchy.isPartialMatch(
-                        null,
-                        "spring framework"));
+                assertFalse(
+                                skillHierarchy.isPartialMatch(
+                                                null,
+                                                "spring framework"));
 
-        assertFalse(
-                skillHierarchy.isPartialMatch(
-                        "spring boot",
-                        null));
-    }
+                assertFalse(
+                                skillHierarchy.isPartialMatch(
+                                                "spring boot",
+                                                null));
+        }
 }

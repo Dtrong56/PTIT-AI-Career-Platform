@@ -1427,3 +1427,120 @@
     color: #475467;
 }
 
+
+/* ========================================
+   OR GROUP - NEEDS IMPROVEMENT
+======================================== */
+
+.cvjd-or-group.is-missing {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    border-color: #f1d6c8;
+    background: #fffaf7;
+}
+
+.cvjd-or-group.is-missing .cvjd-or-group-header {
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.cvjd-or-group.is-missing .cvjd-or-status {
+    color: #c2410c;
+}
+
+.cvjd-or-group.is-missing .cvjd-or-status-dot {
+    background: #ea580c;
+}
+
+/* Danh sách kỹ năng trong nhóm */
+
+.cvjd-or-group.is-missing .cvjd-or-group-content {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.cvjd-or-group.is-missing .cvjd-or-description {
+    margin: 0;
+    line-height: 1.6;
+}
+
+.cvjd-or-group.is-missing .cvjd-or-skills {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.cvjd-or-group.is-missing .cvjd-or-skill {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 11px 12px;
+    border-color: #f1e2da;
+    border-radius: 9px;
+    background: #ffffff;
+    box-sizing: border-box;
+}
+
+.cvjd-or-group.is-missing .cvjd-or-skill strong {
+    color: #334155;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.cvjd-or-skill-status {
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 7px;
+    border-radius: 5px;
+    background: #fff1eb;
+    color: #c2410c;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+/* Metadata */
+
+.cvjd-or-group-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid #f1e2da;
+}
+
+.cvjd-or-group-meta span {
+    padding: 5px 9px;
+    border-radius: 6px;
+    background: #f8eee8;
+    color: #9a4d2c;
+    font-size: 10px;
+    font-weight: 600;
+}
+
+/* Evidence */
+
+.cvjd-or-group.is-missing .cvjd-or-evidence {
+    padding-top: 12px;
+    border-top: 1px solid #f1e2da;
+}
+
+.cvjd-or-group.is-missing .cvjd-or-evidence p {
+    margin: 7px 0 0;
+    line-height: 1.6;
+}
+
+/* Responsive */
+
+@media (max-width: 480px) {
+    .cvjd-or-group.is-missing {
+        padding: 13px;
+    }
+
+    .cvjd-or-group.is-missing .cvjd-or-skills {
+        grid-template-columns: 1fr;
+    }
+}

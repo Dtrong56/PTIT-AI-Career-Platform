@@ -13,8 +13,6 @@ import { getStudentDashboard } from '../services/studentDashboardService'
 
 const menuItems = [
     { id: 'overview', label: 'Tổng quan' },
-    { id: 'cv', label: 'Quản lý CV' },
-    { id: 'jd', label: 'Quản lý JD' },
     { id: 'analysis', label: 'Phân tích CV-JD' },
     { id: 'interview', label: 'Phỏng vấn AI' },
     { id: 'history', label: 'Lịch sử phân tích' },

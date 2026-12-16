@@ -243,7 +243,6 @@ public class SkillGapService {
         log.debug("[SKILL-GAP] No exact match. Checking hierarchy...");
 
         // 2. Hierarchical matching
-        // 2. Hierarchical matching
         SkillCandidate bestRelatedCandidate = null;
 
         for (SkillCandidate candidate : cvSkills.values()) {
@@ -254,45 +253,44 @@ public class SkillGapService {
                 continue;
             }
 
+            // Ưu tiên candidate có evidence.
             if (candidate.hasEvidence()) {
                 bestRelatedCandidate = candidate;
                 break;
             }
 
+            // Chỉ lưu candidate chưa có evidence làm phương án dự phòng.
             if (bestRelatedCandidate == null) {
                 bestRelatedCandidate = candidate;
             }
         }
 
-        if (bestRelatedCandidate != null) {
+        // Chỉ kết luận PARTIAL khi candidate có evidence.
+        // Nếu chỉ có candidate thiếu evidence, tiếp tục Semantic matching.
+        if (bestRelatedCandidate != null
+                && bestRelatedCandidate.hasEvidence()) {
 
-            if (bestRelatedCandidate.hasEvidence()) {
-
-                return new SkillGapResult(
-                        jdSkill,
-                        type,
-                        MatchStatus.PARTIAL,
-                        0.5,
-                        "CV demonstrates related skill: "
-                                + bestRelatedCandidate.name()
-                                + ". Evidence: "
-                                + bestRelatedCandidate.evidenceSummary(),
-                        requirementGroup,
-                        requirementOperator);
-            }
-
-            return unclear(
+            return new SkillGapResult(
                     jdSkill,
                     type,
+                    MatchStatus.PARTIAL,
+                    0.5,
+                    "CV demonstrates related skill: "
+                            + bestRelatedCandidate.name()
+                            + ". Evidence: "
+                            + bestRelatedCandidate.evidenceSummary(),
                     requirementGroup,
                     requirementOperator);
         }
 
-        log.debug("[SKILL-GAP] No hierarchical match. Checking semantic similarity...");
+        log.debug("[SKILL-GAP] No hierarchical match with evidence. Checking semantic similarity...");
 
         // 3. Semantic matching
-        SkillCandidate bestCandidate = null;
-        double bestSimilarity = -1.0;
+        SkillCandidate bestCandidateWithEvidence = null;
+        double bestSimilarityWithEvidence = -1.0;
+
+        SkillCandidate bestCandidateWithoutEvidence = null;
+        double bestSimilarityWithoutEvidence = -1.0;
 
         float[] jdVector = skillEmbeddings.get(normalizedJD);
 
@@ -315,40 +313,56 @@ public class SkillGapService {
                         "CV skill embedding not found: " + candidate.name());
             }
 
-            // Tính cosine từ vector đã có, không gọi Embedding API.
             double similarity = similarityService.calculateCosineSimilarity(
                     jdVector,
                     cvVector);
 
             log.debug(
-                    "[SKILL-GAP] Skill cosine comparison: jdSkill={}, cvSkill={}, similarity={}",
+                    "[SKILL-GAP] Skill cosine comparison: jdSkill={}, cvSkill={}, similarity={}, evidence={}",
                     jdSkill,
                     candidate.name(),
-                    round(similarity));
+                    round(similarity),
+                    candidate.hasEvidence());
 
-            if (similarity > bestSimilarity) {
-                bestSimilarity = similarity;
-                bestCandidate = candidate;
+            if (similarity < SEMANTIC_MATCH_THRESHOLD) {
+                continue;
+            }
+
+            if (candidate.hasEvidence()) {
+
+                if (similarity > bestSimilarityWithEvidence) {
+                    bestSimilarityWithEvidence = similarity;
+                    bestCandidateWithEvidence = candidate;
+                }
+
+            } else {
+
+                if (similarity > bestSimilarityWithoutEvidence) {
+                    bestSimilarityWithoutEvidence = similarity;
+                    bestCandidateWithoutEvidence = candidate;
+                }
             }
         }
 
-        if (bestCandidate != null
-                && bestSimilarity >= SEMANTIC_MATCH_THRESHOLD) {
+        // Ưu tiên candidate đạt ngưỡng và có evidence.
+        if (bestCandidateWithEvidence != null) {
 
-            if (bestCandidate.hasEvidence()) {
-                return matched(
-                        jdSkill,
-                        type,
-                        1.0,
-                        "Semantically matched with "
-                                + bestCandidate.name()
-                                + ". Similarity: "
-                                + round(bestSimilarity)
-                                + ". Evidence: "
-                                + bestCandidate.evidenceSummary(),
-                        requirementGroup,
-                        requirementOperator);
-            }
+            return matched(
+                    jdSkill,
+                    type,
+                    1.0,
+                    "Semantically matched with "
+                            + bestCandidateWithEvidence.name()
+                            + ". Similarity: "
+                            + round(bestSimilarityWithEvidence)
+                            + ". Evidence: "
+                            + bestCandidateWithEvidence.evidenceSummary(),
+                    requirementGroup,
+                    requirementOperator);
+        }
+
+        // Có candidate đạt ngưỡng nhưng không có evidence.
+        if (bestCandidateWithoutEvidence != null) {
 
             return unclear(
                     jdSkill,
@@ -471,6 +485,14 @@ public class SkillGapService {
                         "Projects");
             }
         }
+
+        // 9. Evidence từ Languages.
+        // Chỉ xác nhận khi tên ngôn ngữ trùng trực tiếp với JD skill.
+        // Ví dụ: English -> English, không tự suy ra English Reading.
+        extractLanguageEvidence(
+                skills,
+                cv.path("languages"),
+                jdSkills);
 
         return skills;
     }
@@ -740,28 +762,67 @@ public class SkillGapService {
         }
     }
 
+    /**
+     * Mark evidence for JD skills found in the descriptions of CV items.
+     *
+     * @param skills  The map of skill names to SkillCandidate objects.
+     * @param jdSkill The JD skill to check for evidence.
+     * @param items   The JSON array of CV items (experience or projects).
+     * @param source  The source description for evidence.
+     */
     private void markJDDescriptionEvidence(
             Map<String, SkillCandidate> skills,
             String jdSkill,
             JsonNode items,
             String source) {
+
         if (items == null || !items.isArray()) {
             return;
         }
 
         for (JsonNode item : items) {
+
             JsonNode description = item.path("description");
 
             if (description.isArray()) {
+
                 for (JsonNode sentence : description) {
-                    if (sentence.isTextual()
-                            && containsSkillPhrase(sentence.asText(), jdSkill)) {
-                        addSkill(skills, jdSkill, true, source);
+
+                    if (!sentence.isTextual()) {
+                        continue;
+                    }
+
+                    String content = sentence.asText().trim();
+
+                    if (content.isBlank()) {
+                        continue;
+                    }
+
+                    if (containsSkillPhrase(content, jdSkill)
+                            || hasActionEvidence(jdSkill, content)) {
+
+                        addSkill(
+                                skills,
+                                jdSkill,
+                                true,
+                                source + ": " + content);
                     }
                 }
-            } else if (description.isTextual()
-                    && containsSkillPhrase(description.asText(), jdSkill)) {
-                addSkill(skills, jdSkill, true, source);
+
+            } else if (description.isTextual()) {
+
+                String content = description.asText().trim();
+
+                if (!content.isBlank()
+                        && (containsSkillPhrase(content, jdSkill)
+                                || hasActionEvidence(jdSkill, content))) {
+
+                    addSkill(
+                            skills,
+                            jdSkill,
+                            true,
+                            source + ": " + content);
+                }
             }
         }
     }
@@ -790,13 +851,14 @@ public class SkillGapService {
             try {
                 long startTime = System.currentTimeMillis();
 
-                float[] vector = similarityService.embedSkill(candidate.name());
+                float[] vector = similarityService.embedSkill(candidate.normalizedName());
 
                 embeddings.put(key, vector);
 
                 log.debug(
-                        "[SKILL-GAP] CV skill embedded: skill={}, dimensions={}, durationMs={}",
+                        "[SKILL-GAP] CV skill embedded: original={}, normalized={}, dimensions={}, durationMs={}",
                         candidate.name(),
+                        key,
                         vector.length,
                         System.currentTimeMillis() - startTime);
 
@@ -831,13 +893,14 @@ public class SkillGapService {
             try {
                 long startTime = System.currentTimeMillis();
 
-                float[] vector = similarityService.embedSkill(skillName);
+                float[] vector = similarityService.embedSkill(key);
 
                 embeddings.put(key, vector);
 
                 log.debug(
-                        "[SKILL-GAP] JD skill embedded: skill={}, dimensions={}, durationMs={}",
+                        "[SKILL-GAP] JD skill embedded: original={}, normalized={}, dimensions={}, durationMs={}",
                         skillName,
+                        key,
                         vector.length,
                         System.currentTimeMillis() - startTime);
 
@@ -909,6 +972,163 @@ public class SkillGapService {
                 if (containsSkillInNode(child, skillName)) {
                     return true;
                 }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Extract language skills from the CV and match them against the JD skills.
+     * Only considers direct matches between language names and JD skill names.
+     *
+     * @param skills    The map of skill names to SkillCandidate objects.
+     * @param languages The JSON array of languages in the CV.
+     * @param jdSkills  The JSON array of skills in the JD.
+     */
+    private void extractLanguageEvidence(
+            Map<String, SkillCandidate> skills,
+            JsonNode languages,
+            JsonNode jdSkills) {
+
+        if (languages == null || !languages.isArray()
+                || jdSkills == null || !jdSkills.isArray()) {
+            return;
+        }
+
+        for (JsonNode language : languages) {
+
+            String languageName = language.path("name").asText("").trim();
+            String proficiency = language.path("proficiency").asText("").trim();
+
+            if (languageName.isBlank()) {
+                continue;
+            }
+
+            String normalizedLanguage = normalizeSkill(languageName);
+
+            for (JsonNode jdSkill : jdSkills) {
+
+                String jdSkillName = jdSkill.path("name").asText("").trim();
+
+                if (jdSkillName.isBlank()) {
+                    continue;
+                }
+
+                if (normalizedLanguage.equals(normalizeSkill(jdSkillName))) {
+
+                    String evidence = "Languages: " + languageName;
+
+                    if (!proficiency.isBlank()) {
+                        evidence += " (" + proficiency + ")";
+                    }
+
+                    addSkill(
+                            skills,
+                            jdSkillName,
+                            true,
+                            evidence);
+                }
+            }
+        }
+    }
+
+    /**
+     * Check if the description contains action evidence for the given JD skill.
+     * This method looks for specific action phrases that indicate practical
+     * experience with the skill.
+     *
+     * @param jdSkill     The JD skill to check for evidence.
+     * @param description The description text from the CV.
+     * @return true if action evidence is found, false otherwise.
+     */
+    private boolean hasActionEvidence(
+            String jdSkill,
+            String description) {
+
+        if (jdSkill == null || description == null
+                || jdSkill.isBlank() || description.isBlank()) {
+            return false;
+        }
+
+        String normalizedSkill = normalizeSkill(jdSkill);
+
+        List<String> actionPhrases = switch (normalizedSkill) {
+
+            case "requirements elicitation" -> List.of(
+                    "conducted interviews",
+                    "interviewed stakeholders",
+                    "stakeholder interviews",
+                    "conducted workshops",
+                    "facilitated workshops",
+                    "distributed surveys",
+                    "collected requirements",
+                    "gathered requirements",
+                    "elicited requirements",
+                    "phỏng vấn các bên liên quan",
+                    "thu thập yêu cầu",
+                    "khảo sát người dùng",
+                    "làm việc với các bên liên quan để thu thập");
+
+            case "business process analysis" -> List.of(
+                    "as-is",
+                    "to-be",
+                    "analyzed business processes",
+                    "analysed business processes",
+                    "analyzed existing processes",
+                    "analysed existing processes",
+                    "business process analysis",
+                    "phân tích quy trình nghiệp vụ",
+                    "phân tích quy trình hiện tại",
+                    "phân tích quy trình");
+
+            case "business process modeling",
+                    "business process modelling" ->
+                List.of(
+                        "bpmn",
+                        "process flow diagram",
+                        "workflow diagram",
+                        "business process diagram",
+                        "modeled business processes",
+                        "modelled business processes",
+                        "vẽ sơ đồ quy trình",
+                        "mô hình hóa quy trình",
+                        "mô hình hoá quy trình");
+
+            case "process improvement" -> List.of(
+                    "proposed process improvements",
+                    "identified process bottlenecks",
+                    "optimized workflow",
+                    "optimised workflow",
+                    "streamlined the process",
+                    "automated the process",
+                    "improved existing processes",
+                    "đề xuất cải tiến quy trình",
+                    "cải tiến quy trình",
+                    "tối ưu quy trình",
+                    "tự động hóa quy trình",
+                    "tự động hoá quy trình");
+
+            case "technical documentation" -> List.of(
+                    "brd",
+                    "srs",
+                    "frd",
+                    "functional specification",
+                    "system specification",
+                    "technical specification",
+                    "user guide",
+                    "user manual",
+                    "tài liệu đặc tả",
+                    "tài liệu hướng dẫn sử dụng",
+                    "viết tài liệu yêu cầu");
+
+            default -> List.of();
+        };
+
+        for (String phrase : actionPhrases) {
+
+            if (containsPhrase(description, phrase)) {
+                return true;
             }
         }
 
