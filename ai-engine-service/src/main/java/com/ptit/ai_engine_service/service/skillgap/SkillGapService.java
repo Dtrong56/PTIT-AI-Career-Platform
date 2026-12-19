@@ -34,17 +34,20 @@ public class SkillGapService {
     private final SimilarityService similarityService;
     private final SkillNormalizationService skillNormalizationService;
     private final SkillHierarchy skillHierarchy;
+    private final SemanticEvidenceEvaluator semanticEvidenceEvaluator;
 
     // Constructor
     public SkillGapService(
             ObjectMapper objectMapper,
             SimilarityService similarityService,
             SkillNormalizationService skillNormalizationService,
-            SkillHierarchy skillHierarchy) {
+            SkillHierarchy skillHierarchy,
+            SemanticEvidenceEvaluator semanticEvidenceEvaluator) {
         this.objectMapper = objectMapper;
         this.similarityService = similarityService;
         this.skillNormalizationService = skillNormalizationService;
         this.skillHierarchy = skillHierarchy;
+        this.semanticEvidenceEvaluator = semanticEvidenceEvaluator;
     }
 
     /**
@@ -79,6 +82,33 @@ public class SkillGapService {
                 jdSkills.size());
 
         Map<String, SkillCandidate> cvSkills = extractCVSkills(cv, jdSkills);
+
+        // Prepare CV paragraphs for semantic evidence evaluation.
+        List<SemanticEvidenceEvaluator.CvParagraph> cvParagraphs = extractCVParagraphs(cv);
+
+        // Prepare JD skill requirements.
+        List<SemanticEvidenceEvaluator.SkillRequirement> requirements = new ArrayList<>();
+
+        for (JsonNode jdSkill : jdSkills) {
+
+            String skillName = jdSkill.path("name").asText("").trim();
+
+            if (skillName.isBlank()) {
+                continue;
+            }
+
+            String skillKey = normalizeSkill(skillName);
+
+            requirements.add(
+                    new SemanticEvidenceEvaluator.SkillRequirement(
+                            skillKey,
+                            skillName));
+        }
+
+        // One Gemini call for all JD skills.
+        Map<String, SemanticEvidenceEvaluator.SemanticEvidence> semanticEvidence = semanticEvidenceEvaluator.evaluate(
+                requirements,
+                cvParagraphs);
 
         log.info(
                 "[SKILL-GAP] CV skill extraction completed: candidates={}",
@@ -135,6 +165,7 @@ public class SkillGapService {
                     type,
                     cvSkills,
                     skillEmbeddings,
+                    semanticEvidence,
                     requirementGroup,
                     requirementOperator);
 
@@ -214,6 +245,7 @@ public class SkillGapService {
             SkillType type,
             Map<String, SkillCandidate> cvSkills,
             Map<String, float[]> skillEmbeddings,
+            Map<String, SemanticEvidenceEvaluator.SemanticEvidence> semanticEvidence,
             String requirementGroup,
             RequirementOperator requirementOperator) {
 
@@ -223,12 +255,30 @@ public class SkillGapService {
         SkillCandidate exactMatch = cvSkills.get(normalizedJD);
 
         if (exactMatch != null) {
+
             if (exactMatch.hasEvidence()) {
                 return matched(
                         jdSkill,
                         type,
                         1.0,
                         exactMatch.evidenceSummary(),
+                        requirementGroup,
+                        requirementOperator);
+            }
+
+            // CV lists the exact skill, but has no direct evidence.
+            // Allow Gemini to verify practical evidence before UNCLEAR.
+            SemanticEvidenceEvaluator.SemanticEvidence evaluatedEvidence = semanticEvidence.get(normalizedJD);
+
+            if (evaluatedEvidence != null) {
+                return matched(
+                        jdSkill,
+                        type,
+                        1.0,
+                        "Semantic evidence verified by AI. "
+                                + "Source: " + evaluatedEvidence.source()
+                                + ". Evidence: " + evaluatedEvidence.evidence()
+                                + ". Reason: " + evaluatedEvidence.reason(),
                         requirementGroup,
                         requirementOperator);
             }
@@ -243,7 +293,6 @@ public class SkillGapService {
         log.debug("[SKILL-GAP] No exact match. Checking hierarchy...");
 
         // 2. Hierarchical matching
-        // 2. Hierarchical matching
         SkillCandidate bestRelatedCandidate = null;
 
         for (SkillCandidate candidate : cvSkills.values()) {
@@ -254,45 +303,66 @@ public class SkillGapService {
                 continue;
             }
 
+            // Ưu tiên candidate có evidence.
             if (candidate.hasEvidence()) {
                 bestRelatedCandidate = candidate;
                 break;
             }
 
+            // Chỉ lưu candidate chưa có evidence làm phương án dự phòng.
             if (bestRelatedCandidate == null) {
                 bestRelatedCandidate = candidate;
             }
         }
 
-        if (bestRelatedCandidate != null) {
+        // Chỉ kết luận PARTIAL khi candidate có evidence.
+        // Nếu chỉ có candidate thiếu evidence, tiếp tục Semantic matching.
+        if (bestRelatedCandidate != null
+                && bestRelatedCandidate.hasEvidence()) {
 
-            if (bestRelatedCandidate.hasEvidence()) {
-
-                return new SkillGapResult(
-                        jdSkill,
-                        type,
-                        MatchStatus.PARTIAL,
-                        0.5,
-                        "CV demonstrates related skill: "
-                                + bestRelatedCandidate.name()
-                                + ". Evidence: "
-                                + bestRelatedCandidate.evidenceSummary(),
-                        requirementGroup,
-                        requirementOperator);
-            }
-
-            return unclear(
+            return new SkillGapResult(
                     jdSkill,
                     type,
+                    MatchStatus.PARTIAL,
+                    0.5,
+                    "CV demonstrates related skill: "
+                            + bestRelatedCandidate.name()
+                            + ". Evidence: "
+                            + bestRelatedCandidate.evidenceSummary(),
                     requirementGroup,
                     requirementOperator);
         }
 
-        log.debug("[SKILL-GAP] No hierarchical match. Checking semantic similarity...");
+        log.debug("[SKILL-GAP] No hierarchical match with evidence. Checking semantic similarity...");
+
+        // 3. Semantic Evidence Evaluation (Gemini)
+        SemanticEvidenceEvaluator.SemanticEvidence evaluatedEvidence = semanticEvidence.get(normalizedJD);
+
+        if (evaluatedEvidence != null) {
+
+            log.info(
+                    "[SKILL-GAP] Semantic evidence accepted: skill={}, source={}",
+                    jdSkill,
+                    evaluatedEvidence.source());
+
+            return matched(
+                    jdSkill,
+                    type,
+                    1.0,
+                    "Semantic evidence verified by AI. "
+                            + "Source: " + evaluatedEvidence.source()
+                            + ". Evidence: " + evaluatedEvidence.evidence()
+                            + ". Reason: " + evaluatedEvidence.reason(),
+                    requirementGroup,
+                    requirementOperator);
+        }
 
         // 3. Semantic matching
-        SkillCandidate bestCandidate = null;
-        double bestSimilarity = -1.0;
+        SkillCandidate bestCandidateWithEvidence = null;
+        double bestSimilarityWithEvidence = -1.0;
+
+        SkillCandidate bestCandidateWithoutEvidence = null;
+        double bestSimilarityWithoutEvidence = -1.0;
 
         float[] jdVector = skillEmbeddings.get(normalizedJD);
 
@@ -315,40 +385,56 @@ public class SkillGapService {
                         "CV skill embedding not found: " + candidate.name());
             }
 
-            // Tính cosine từ vector đã có, không gọi Embedding API.
             double similarity = similarityService.calculateCosineSimilarity(
                     jdVector,
                     cvVector);
 
             log.debug(
-                    "[SKILL-GAP] Skill cosine comparison: jdSkill={}, cvSkill={}, similarity={}",
+                    "[SKILL-GAP] Skill cosine comparison: jdSkill={}, cvSkill={}, similarity={}, evidence={}",
                     jdSkill,
                     candidate.name(),
-                    round(similarity));
+                    round(similarity),
+                    candidate.hasEvidence());
 
-            if (similarity > bestSimilarity) {
-                bestSimilarity = similarity;
-                bestCandidate = candidate;
+            if (similarity < SEMANTIC_MATCH_THRESHOLD) {
+                continue;
+            }
+
+            if (candidate.hasEvidence()) {
+
+                if (similarity > bestSimilarityWithEvidence) {
+                    bestSimilarityWithEvidence = similarity;
+                    bestCandidateWithEvidence = candidate;
+                }
+
+            } else {
+
+                if (similarity > bestSimilarityWithoutEvidence) {
+                    bestSimilarityWithoutEvidence = similarity;
+                    bestCandidateWithoutEvidence = candidate;
+                }
             }
         }
 
-        if (bestCandidate != null
-                && bestSimilarity >= SEMANTIC_MATCH_THRESHOLD) {
+        // Ưu tiên candidate đạt ngưỡng và có evidence.
+        if (bestCandidateWithEvidence != null) {
 
-            if (bestCandidate.hasEvidence()) {
-                return matched(
-                        jdSkill,
-                        type,
-                        1.0,
-                        "Semantically matched with "
-                                + bestCandidate.name()
-                                + ". Similarity: "
-                                + round(bestSimilarity)
-                                + ". Evidence: "
-                                + bestCandidate.evidenceSummary(),
-                        requirementGroup,
-                        requirementOperator);
-            }
+            return matched(
+                    jdSkill,
+                    type,
+                    1.0,
+                    "Semantically matched with "
+                            + bestCandidateWithEvidence.name()
+                            + ". Similarity: "
+                            + round(bestSimilarityWithEvidence)
+                            + ". Evidence: "
+                            + bestCandidateWithEvidence.evidenceSummary(),
+                    requirementGroup,
+                    requirementOperator);
+        }
+
+        // Có candidate đạt ngưỡng nhưng không có evidence.
+        if (bestCandidateWithoutEvidence != null) {
 
             return unclear(
                     jdSkill,
@@ -471,6 +557,14 @@ public class SkillGapService {
                         "Projects");
             }
         }
+
+        // 9. Evidence từ Languages.
+        // Chỉ xác nhận khi tên ngôn ngữ trùng trực tiếp với JD skill.
+        // Ví dụ: English -> English, không tự suy ra English Reading.
+        extractLanguageEvidence(
+                skills,
+                cv.path("languages"),
+                jdSkills);
 
         return skills;
     }
@@ -740,28 +834,65 @@ public class SkillGapService {
         }
     }
 
+    /**
+     * Mark evidence for JD skills found in the descriptions of CV items.
+     *
+     * @param skills  The map of skill names to SkillCandidate objects.
+     * @param jdSkill The JD skill to check for evidence.
+     * @param items   The JSON array of CV items (experience or projects).
+     * @param source  The source description for evidence.
+     */
     private void markJDDescriptionEvidence(
             Map<String, SkillCandidate> skills,
             String jdSkill,
             JsonNode items,
             String source) {
+
         if (items == null || !items.isArray()) {
             return;
         }
 
         for (JsonNode item : items) {
+
             JsonNode description = item.path("description");
 
             if (description.isArray()) {
+
                 for (JsonNode sentence : description) {
-                    if (sentence.isTextual()
-                            && containsSkillPhrase(sentence.asText(), jdSkill)) {
-                        addSkill(skills, jdSkill, true, source);
+
+                    if (!sentence.isTextual()) {
+                        continue;
+                    }
+
+                    String content = sentence.asText().trim();
+
+                    if (content.isBlank()) {
+                        continue;
+                    }
+
+                    if (containsSkillPhrase(content, jdSkill)) {
+
+                        addSkill(
+                                skills,
+                                jdSkill,
+                                true,
+                                source + ": " + content);
                     }
                 }
-            } else if (description.isTextual()
-                    && containsSkillPhrase(description.asText(), jdSkill)) {
-                addSkill(skills, jdSkill, true, source);
+
+            } else if (description.isTextual()) {
+
+                String content = description.asText().trim();
+
+                if (!content.isBlank()
+                        && containsSkillPhrase(content, jdSkill)) {
+
+                    addSkill(
+                            skills,
+                            jdSkill,
+                            true,
+                            source + ": " + content);
+                }
             }
         }
     }
@@ -790,13 +921,14 @@ public class SkillGapService {
             try {
                 long startTime = System.currentTimeMillis();
 
-                float[] vector = similarityService.embedSkill(candidate.name());
+                float[] vector = similarityService.embedSkill(candidate.normalizedName());
 
                 embeddings.put(key, vector);
 
                 log.debug(
-                        "[SKILL-GAP] CV skill embedded: skill={}, dimensions={}, durationMs={}",
+                        "[SKILL-GAP] CV skill embedded: original={}, normalized={}, dimensions={}, durationMs={}",
                         candidate.name(),
+                        key,
                         vector.length,
                         System.currentTimeMillis() - startTime);
 
@@ -831,13 +963,14 @@ public class SkillGapService {
             try {
                 long startTime = System.currentTimeMillis();
 
-                float[] vector = similarityService.embedSkill(skillName);
+                float[] vector = similarityService.embedSkill(key);
 
                 embeddings.put(key, vector);
 
                 log.debug(
-                        "[SKILL-GAP] JD skill embedded: skill={}, dimensions={}, durationMs={}",
+                        "[SKILL-GAP] JD skill embedded: original={}, normalized={}, dimensions={}, durationMs={}",
                         skillName,
+                        key,
                         vector.length,
                         System.currentTimeMillis() - startTime);
 
@@ -915,6 +1048,154 @@ public class SkillGapService {
         return false;
     }
 
+    /**
+     * Extract language skills from the CV and match them against the JD skills.
+     * Only considers direct matches between language names and JD skill names.
+     *
+     * @param skills    The map of skill names to SkillCandidate objects.
+     * @param languages The JSON array of languages in the CV.
+     * @param jdSkills  The JSON array of skills in the JD.
+     */
+    private void extractLanguageEvidence(
+            Map<String, SkillCandidate> skills,
+            JsonNode languages,
+            JsonNode jdSkills) {
+
+        if (languages == null || !languages.isArray()
+                || jdSkills == null || !jdSkills.isArray()) {
+            return;
+        }
+
+        for (JsonNode language : languages) {
+
+            String languageName = language.path("name").asText("").trim();
+            String proficiency = language.path("proficiency").asText("").trim();
+
+            if (languageName.isBlank()) {
+                continue;
+            }
+
+            String normalizedLanguage = normalizeSkill(languageName);
+
+            for (JsonNode jdSkill : jdSkills) {
+
+                String jdSkillName = jdSkill.path("name").asText("").trim();
+
+                if (jdSkillName.isBlank()) {
+                    continue;
+                }
+
+                if (normalizedLanguage.equals(normalizeSkill(jdSkillName))) {
+
+                    String evidence = "Languages: " + languageName;
+
+                    if (!proficiency.isBlank()) {
+                        evidence += " (" + proficiency + ")";
+                    }
+
+                    addSkill(
+                            skills,
+                            jdSkillName,
+                            true,
+                            evidence);
+                }
+            }
+        }
+    }
+
+    /**
+     * Extract CV paragraphs from the structured CV JSON.
+     *
+     * @param cv The structured CV in JSON format.
+     * @return A list of CvParagraph objects representing the extracted paragraphs.
+     */
+    private List<SemanticEvidenceEvaluator.CvParagraph> extractCVParagraphs(
+            JsonNode cv) {
+
+        List<SemanticEvidenceEvaluator.CvParagraph> paragraphs = new ArrayList<>();
+
+        extractParagraphs(
+                paragraphs,
+                cv.path("experience"),
+                "Work experience");
+
+        extractParagraphs(
+                paragraphs,
+                cv.path("projects"),
+                "Projects");
+
+        return paragraphs;
+    }
+
+    /**
+     * Extract CV paragraphs from the structured CV JSON.
+     *
+     * @param cv The structured CV in JSON format.
+     * @return A list of CvParagraph objects representing the extracted paragraphs.
+     */
+    private void extractParagraphs(
+            List<SemanticEvidenceEvaluator.CvParagraph> paragraphs,
+            JsonNode items,
+            String source) {
+
+        if (items == null || !items.isArray()) {
+            return;
+        }
+
+        for (JsonNode item : items) {
+
+            JsonNode description = item.path("description");
+
+            if (description.isTextual()) {
+
+                addParagraph(
+                        paragraphs,
+                        source,
+                        description.asText());
+
+            } else if (description.isArray()) {
+
+                for (JsonNode sentence : description) {
+
+                    if (sentence.isTextual()) {
+                        addParagraph(
+                                paragraphs,
+                                source,
+                                sentence.asText());
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Add a CV paragraph to the list if it is not blank.
+     *
+     * @param paragraphs The list of CvParagraph objects to add to.
+     * @param source     The source description for the paragraph.
+     * @param content    The content of the paragraph.
+     */
+    private void addParagraph(
+            List<SemanticEvidenceEvaluator.CvParagraph> paragraphs,
+            String source,
+            String content) {
+
+        if (content == null || content.isBlank()) {
+            return;
+        }
+
+        String cleaned = content.trim();
+
+        paragraphs.add(
+                new SemanticEvidenceEvaluator.CvParagraph(
+                        source,
+                        cleaned));
+    }
+
+    /**
+     * Record class to represent a unique key for OR groups based on group name and
+     * skill type.
+     */
     private record OrGroupKey(
             String group,
             SkillType type) {

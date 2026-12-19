@@ -1,7 +1,8 @@
 
-// Gọi đường dẫn tương đối như các service khác của team:
+// Mặc định đường dẫn tương đối như các service khác của team:
 // Docker: nginx (frontend) chuyển /api/ tới api-gateway; dev: Vite proxy.
-const API_BASE_URL = ''
+const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL || ''
 
 // Gửi request tới Core Platform qua API Gateway
 async function sendInterviewRequest(

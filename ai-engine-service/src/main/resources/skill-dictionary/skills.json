@@ -25,7 +25,7 @@
     { "id": "S022", "name": "HTML", "aliases": ["HTML5"], "category": "PROGRAMMING_LANGUAGE" },
     { "id": "S023", "name": "CSS", "aliases": ["CSS3"], "category": "PROGRAMMING_LANGUAGE" },
 
-    { "id": "S024", "name": "Angular", "aliases": ["AngularJS", "Angular.js"], "category": "FRAMEWORK" },
+    { "id": "S024", "name": "Angular", "aliases": ["Angular.js"], "category": "FRAMEWORK" },
     { "id": "S025", "name": "Vue.js", "aliases": ["Vue", "VueJS"], "category": "FRAMEWORK" },
     { "id": "S026", "name": "Next.js", "aliases": ["NextJS", "Next JS"], "category": "FRAMEWORK" },
     { "id": "S027", "name": "Express.js", "aliases": ["Express", "ExpressJS"], "category": "FRAMEWORK" },
@@ -33,8 +33,8 @@
     { "id": "S029", "name": "Django", "aliases": [], "category": "FRAMEWORK" },
     { "id": "S030", "name": "Flask", "aliases": [], "category": "FRAMEWORK" },
     { "id": "S031", "name": "FastAPI", "aliases": ["Fast API"], "category": "FRAMEWORK" },
-    { "id": "S032", "name": ".NET", "aliases": [".NET Core", "dotnet", "DotNet"], "category": "FRAMEWORK" },
-    { "id": "S033", "name": "ASP.NET", "aliases": ["ASP.NET Core", "ASP.NET MVC"], "category": "FRAMEWORK" },
+    { "id": "S032", "name": ".NET", "aliases": ["dotnet", "DotNet"], "category": "FRAMEWORK" },
+    { "id": "S033", "name": "ASP.NET", "aliases": [], "category": "FRAMEWORK" },
     { "id": "S034", "name": "Laravel", "aliases": [], "category": "FRAMEWORK" },
     { "id": "S035", "name": "Hibernate", "aliases": [], "category": "FRAMEWORK" },
     { "id": "S036", "name": "JPA", "aliases": ["Java Persistence API"], "category": "FRAMEWORK" },
@@ -52,7 +52,7 @@
     { "id": "S047", "name": "Redis", "aliases": [], "category": "DATABASE" },
     { "id": "S048", "name": "SQL Server", "aliases": ["MSSQL", "Microsoft SQL Server", "MS SQL Server"], "category": "DATABASE" },
     { "id": "S049", "name": "Oracle Database", "aliases": ["Oracle DB", "Oracle"], "category": "DATABASE" },
-    { "id": "S050", "name": "Elasticsearch", "aliases": ["Elastic Search", "ELK"], "category": "DATABASE" },
+    { "id": "S050", "name": "Elasticsearch", "aliases": ["Elastic Search"], "category": "DATABASE" },
     { "id": "S051", "name": "SQLite", "aliases": [], "category": "DATABASE" },
     { "id": "S052", "name": "Qdrant", "aliases": [], "category": "DATABASE" },
 
@@ -76,7 +76,7 @@
     { "id": "S069", "name": "AWS", "aliases": ["Amazon Web Services"], "category": "PLATFORM" },
     { "id": "S070", "name": "Azure", "aliases": ["Microsoft Azure"], "category": "PLATFORM" },
     { "id": "S071", "name": "GCP", "aliases": ["Google Cloud", "Google Cloud Platform"], "category": "PLATFORM" },
-    { "id": "S072", "name": "Linux", "aliases": ["Ubuntu"], "category": "PLATFORM" },
+    { "id": "S072", "name": "Linux", "aliases": [], "category": "PLATFORM" },
     { "id": "S073", "name": "Android", "aliases": ["Android SDK"], "category": "PLATFORM" },
 
     { "id": "S074", "name": "REST API", "aliases": ["REST", "RESTful", "RESTful API", "REST APIs", "RESTful Web Services"], "category": "OTHER" },
@@ -84,10 +84,168 @@
     { "id": "S076", "name": "OOP", "aliases": ["Object Oriented Programming", "Object-Oriented Programming"], "category": "OTHER" },
     { "id": "S077", "name": "Agile", "aliases": [], "category": "OTHER" },
     { "id": "S078", "name": "Scrum", "aliases": [], "category": "OTHER" },
-    { "id": "S079", "name": "Data Structures and Algorithms", "aliases": ["DSA", "Data Structures", "Algorithms"], "category": "OTHER" },
+    { "id": "S079", "name": "Data Structures and Algorithms", "aliases": ["DSA"], "category": "OTHER"  },
 
-    { "id": "S080", "name": "Teamwork", "aliases": ["Team Work", "Collaboration"], "category": "SOFT_SKILL" },
+  
+    { "id": "S080", "name": "Teamwork", "aliases": ["Team Work"], "category": "SOFT_SKILL"  },
     { "id": "S081", "name": "Communication", "aliases": ["Communication Skills"], "category": "SOFT_SKILL" },
     { "id": "S082", "name": "Problem Solving", "aliases": ["Problem-Solving"], "category": "SOFT_SKILL" }
+    ,
+    {
+      "id": "S083",
+      "name": "Software Testing",
+      "aliases": ["Software Test", "Kiểm thử phần mềm"],
+      "category": "OTHER"
+    },
+    {
+      "id": "S084",
+      "name": "Functional Testing",
+      "aliases": [
+        "Functional Test",
+        "Kiểm thử chức năng",
+        "Kiểm thử tính năng"
+      ],
+      "category": "OTHER"
+    },
+    {
+      "id": "S085",
+      "name": "UI Testing",
+      "aliases": [
+        "User Interface Testing",
+        "Kiểm thử giao diện"
+      ],
+      "category": "OTHER"
+    },
+    {
+      "id": "S086",
+      "name": "Regression Testing",
+      "aliases": ["Kiểm thử hồi quy"],
+      "category": "OTHER"
+    },
+    {
+      "id": "S087",
+      "name": "User Acceptance Testing",
+      "aliases": [
+        "UAT",
+        "Kiểm thử UAT",
+        "Kiểm thử chấp nhận người dùng"
+      ],
+      "category": "TOOL"
+    },
+    {
+      "id": "S088",
+      "name": "Unit Testing",
+      "aliases": ["Kiểm thử đơn vị"],
+      "category": "OTHER"
+    },
+    {
+      "id": "S089",
+      "name": "Integration Testing",
+      "aliases": ["Kiểm thử tích hợp"],
+      "category": "OTHER"
+    },
+    {
+      "id": "S090",
+      "name": "End-to-End Testing",
+      "aliases": ["E2E Testing", "Kiểm thử đầu cuối"],
+      "category": "OTHER"
+    },
+    {
+      "id": "S091",
+      "name": "Manual Testing",
+      "aliases": ["Kiểm thử thủ công"],
+      "category": "OTHER"
+    },
+    {
+      "id": "S092",
+      "name": "Test Automation",
+      "aliases": ["Automated Testing", "Kiểm thử tự động"],
+      "category": "OTHER"
+    },
+    {
+      "id": "S093",
+      "name": "API Testing",
+      "aliases": ["Kiểm thử API"],
+      "category": "OTHER"
+    },
+    {
+      "id": "S094",
+      "name": "Performance Testing",
+      "aliases": ["Kiểm thử hiệu năng"],
+      "category": "OTHER"
+    },
+    {
+      "id": "S095",
+      "name": "Security Testing",
+      "aliases": ["Kiểm thử bảo mật"],
+      "category": "OTHER"
+    },
+    {
+      "id": "S096",
+      "name": "Test Case Design",
+      "aliases": ["Thiết kế test case", "Thiết kế ca kiểm thử"],
+      "category": "OTHER"
+    },
+    {
+      "id": "S097",
+      "name": "Quality Assurance",
+      "aliases": ["QA", "Đảm bảo chất lượng"],
+      "category": "OTHER"
+    },
+    {
+      "id": "S098",
+      "name": ".NET Core",
+      "aliases": ["DotNet Core"],
+      "category": "FRAMEWORK"
+    },
+    {
+      "id": "S099",
+      "name": "ASP.NET Core",
+      "aliases": [],
+      "category": "FRAMEWORK"
+    },
+    {
+      "id": "S100",
+      "name": "ASP.NET MVC",
+      "aliases": [],
+      "category": "FRAMEWORK"
+    },
+    {
+      "id": "S101",
+      "name": "AngularJS",
+      "aliases": [],
+      "category": "FRAMEWORK"
+    },
+    {
+      "id": "S102",
+      "name": "Ubuntu",
+      "aliases": [],
+      "category": "PLATFORM"
+    },
+    {
+      "id": "S103",
+      "name": "ELK Stack",
+      "aliases": ["Elastic Stack"],
+      "category": "PLATFORM"
+    },
+    {
+      "id": "S104",
+      "name": "Data Structures",
+      "aliases": ["Cấu trúc dữ liệu"],
+      "category": "OTHER"
+    },
+    {
+      "id": "S105",
+      "name": "Algorithms",
+      "aliases": ["Thuật toán"],
+      "category": "OTHER"
+    },
+    {
+      "id": "S106",
+      "name": "Collaboration",
+      "aliases": ["Hợp tác"],
+      "category": "SOFT_SKILL"
+    }
+    
   ]
 }

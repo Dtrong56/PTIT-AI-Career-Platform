@@ -1,0 +1,40 @@
+
+
+**Cách lấy ảnh:**
+
+1. Đảm bảo Docker Compose đang chạy.
+2. Mở trình duyệt và truy cập: [http://localhost:15672](http://localhost:15672?utm_source=chatgpt.com)
+3. Đăng nhập bằng tài khoản:
+   - Username: giá trị `RABBITMQ_DEFAULT_USER` trong file `.env`.
+   - Password: giá trị `RABBITMQ_DEFAULT_PASS` trong file `.env`.
+4. Sau khi đăng nhập, giao diện Overview sẽ xuất hiện.
+5. Chụp màn hình giao diện này.
+
+Nếu không truy cập được, kiểm tra container:
+
+```
+docker compose ps
+```
+
+Và xem log:
+
+```
+docker compose logs rabbitmq
+```
+
+
+**Cách lấy ảnh:**
+
+1. Đảm bảo container Qdrant đang chạy.
+2. Mở trình duyệt và truy cập:
+
+   [http://localhost:6333/dashboard](http://localhost:6333/dashboard?utm_source=chatgpt.com)
+3. Giao diện Qdrant Dashboard sẽ hiển thị.
+4. Chụp màn hình giao diện.
+
+Nếu không mở được, kiểm tra:
+
+```
+docker compose logs qdrant
+```
+

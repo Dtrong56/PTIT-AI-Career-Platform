@@ -1,0 +1,145 @@
+
+@startuml
+title Student Dashboard - View Student Statistics
+
+autonumber
+
+actor "Student" as Student
+participant "Frontend" as FE
+participant "DashboardController" as Controller
+participant "CurrentUser" as CurrentUser
+participant "DashboardService" as Service
+database "StudentDashboardStatsRepository" as StudentRepo
+database "StudentPositionMatchStatsRepository" as PositionRepo
+
+Student -> FE: Mở trang Student Dashboard
+FE -> Controller: GET /api/dashboard/student
+
+activate Controller
+
+Controller -> CurrentUser: getStudentId()
+CurrentUser --> Controller: studentId
+
+Controller -> Service: getStudentDashboard(studentId)
+
+activate Service
+
+group 1. Lấy thống kê tổng quan sinh viên
+    Service -> StudentRepo: findById(studentId)
+    StudentRepo --> Service: StudentDashboardStats / empty
+
+    alt Không tìm thấy thống kê
+        Service -> Service: Khởi tạo StudentDashboardStats(studentId, 0, 0, 0)
+    else Tìm thấy thống kê
+        Service -> Service: Sử dụng dữ liệu hiện có
+    end
+end
+
+group 2. Lấy thống kê match theo vị trí
+    Service -> PositionRepo: findByStudentId(studentId)
+    PositionRepo --> Service: List<StudentPositionMatchStats>
+
+    loop Với từng PositionMatchStats
+        Service -> Service: Map thành PositionMatchItem
+        note right
+          jdPosition
+          analysisCount
+          averageMatchScore
+        end note
+    end
+end
+
+Service -> Service: Tạo StudentDashboardResponse
+note right
+  totalCV
+  totalJD
+  totalAnalysis
+  positionMatches
+end note
+
+Service --> Controller: StudentDashboardResponse
+deactivate Service
+
+Controller --> FE: HTTP 200 OK + response
+deactivate Controller
+
+FE --> Student: Hiển thị Student Dashboard
+
+@enduml
+
+@startuml
+title Faculty Dashboard - View Faculty Statistics
+
+autonumber
+
+actor "Faculty User" as User
+participant "Frontend" as FE
+participant "DashboardController" as Controller
+participant "DashboardService" as Service
+database "FacultyDashboardStatsRepository" as FacultyRepo
+database "SkillGapStatisticsRepository" as SkillRepo
+database "InterviewScoreStatisticsRepository" as InterviewRepo
+
+User -> FE: Mở trang Faculty Dashboard
+FE -> Controller: GET /api/dashboard/faculty
+
+activate Controller
+
+Controller -> Service: getFacultyDashboard()
+
+activate Service
+
+group 1. Lấy tổng số lượt phân tích toàn khoa
+    Service -> FacultyRepo: findFirstByOrderByIdAsc()
+    FacultyRepo --> Service: FacultyDashboardStats / null
+
+    alt Không tìm thấy thống kê
+        Service -> Service: totalCVAnalysis = 0
+    else Tìm thấy thống kê
+        Service -> Service: Lấy totalCVAnalysis
+    end
+end
+
+group 2. Lấy Top 5 kỹ năng
+    Service -> SkillRepo: findTop5ByOrderByCountDesc()
+    SkillRepo --> Service: List<SkillGapStatistics>
+
+    loop Với từng SkillGapStatistics
+        Service -> Service: Map thành SkillGapItem
+        note right
+          skillName
+          count
+        end note
+    end
+end
+
+group 3. Lấy thống kê điểm phỏng vấn
+    Service -> InterviewRepo: findAll()
+    InterviewRepo --> Service: List<InterviewScoreStatistics>
+
+    loop Với từng InterviewScoreStatistics
+        Service -> Service: Map thành InterviewScoreItem
+        note right
+          jdPosition
+          averageInterviewScore
+          interviewCount
+        end note
+    end
+end
+
+Service -> Service: Tạo FacultyDashboardResponse
+note right
+  totalCVAnalysis
+  topSkillGaps
+  interviewScores
+end note
+
+Service --> Controller: FacultyDashboardResponse
+deactivate Service
+
+Controller --> FE: HTTP 200 OK + response
+deactivate Controller
+
+FE --> User: Hiển thị Faculty Dashboard
+
+@enduml

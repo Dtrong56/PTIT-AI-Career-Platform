@@ -1,0 +1,142 @@
+
+@startuml
+title JD Preprocessing Sequence Diagram
+
+autonumber
+
+actor "Core System" as Core
+queue "RabbitMQ" as MQ
+participant "JDPreprocessingConsumer" as Consumer
+participant "JDPreprocessingService" as Preprocessing
+participant "JDExtractionService" as Extraction
+participant "Gemini API" as Gemini
+participant "JDNormalizationService" as Normalization
+participant "SkillNormalizationService" as SkillNorm
+participant "EmbeddingService" as Embedding
+participant "JDVectorService" as VectorService
+database "Qdrant" as Qdrant
+
+== Receive Request ==
+
+Core -> MQ: Publish JD_PREPROCESSING_REQUEST
+MQ -> Consumer: Deliver JDPreprocessingRequest
+
+Consumer -> Consumer: Validate request and jdId
+
+alt Invalid request or missing jdId
+    Consumer -> Consumer: Throw IllegalArgumentException
+    note right of Consumer
+      Invalid request is rejected
+      before entering the try-catch.
+    end note
+else Valid request
+
+    Consumer -> Preprocessing: preprocess(request)
+
+    == Validate JD Content ==
+
+    Preprocessing -> Preprocessing: Validate jdId
+    Preprocessing -> Preprocessing: Validate rawContent
+
+    == Extract JD Information ==
+
+    Preprocessing -> Extraction: extract(rawContent)
+
+    loop Retry up to 3 attempts on HTTP 5xx
+        Extraction -> Gemini: Send JD extraction prompt
+        Gemini --> Extraction: Extracted JD JSON
+        note right of Extraction
+          Retry only for HTTP 5xx.
+          Exponential backoff:
+          1s, 2s
+        end note
+    end
+
+    Extraction --> Preprocessing: extractedJson
+    Preprocessing -> Preprocessing: Validate extractedJson
+
+    == Normalize JD ==
+
+    Preprocessing -> Normalization: normalize(extractedJson)
+
+    Normalization -> Normalization: Remove Markdown fence
+    Normalization -> Normalization: Parse and validate JSON
+    Normalization -> Normalization: Normalize jdPosition
+    Normalization -> Normalization: Normalize jobTitle, company,\nlocation, salary and experience
+    Normalization -> Normalization: Normalize responsibilities,\nrequirements, qualifications and benefits
+
+    Normalization -> SkillNorm: Normalize JD skills
+    SkillNorm --> Normalization: Normalized skills
+
+    Normalization -> Normalization: Validate normalized data
+    Normalization -> Normalization: Serialize normalized JSON
+
+    Normalization --> Preprocessing: JDPreprocessingData\n(jdPosition, structuredContent)
+
+    Preprocessing -> Preprocessing: Validate structuredContent
+
+    == Create Semantic Documents ==
+
+    Preprocessing -> Embedding: createJDDocuments(jdId, structuredContent)
+
+    Embedding -> Embedding: Parse normalized JD JSON
+    Embedding -> Embedding: Create OVERVIEW document
+    Embedding -> Embedding: Create RESPONSIBILITIES document
+    Embedding -> Embedding: Create QUALIFICATIONS document
+    Embedding -> Embedding: Create SKILLS document
+    Embedding -> Embedding: Remove empty documents
+
+    note right of Embedding
+      Each document contains metadata:
+      - documentType = JD
+      - jdId
+      - contentType
+    end note
+
+    Embedding --> Preprocessing: List<Document>
+
+    Preprocessing -> Preprocessing: Validate documents are not empty
+
+    == Generate Embeddings and Save ==
+
+    Preprocessing -> VectorService: saveJDVectors(jdId, documents)
+
+    VectorService -> VectorService: Validate jdId and documents
+    VectorService -> VectorService: Generate legacy and current document IDs
+    VectorService -> Qdrant: Delete old JD vectors
+    Qdrant --> VectorService: Delete completed
+
+    loop Retry up to 3 attempts for retryable errors
+        VectorService -> Qdrant: Add documents\n(Generate embeddings and store vectors)
+        alt Storage successful
+            Qdrant --> VectorService: Success
+        else Retryable error
+            Qdrant --> VectorService: Temporary error
+            VectorService -> VectorService: Exponential backoff
+        else Non-retryable error
+            Qdrant --> VectorService: Error
+            VectorService --> Preprocessing: Throw exception
+        end
+    end
+
+    VectorService --> Preprocessing: Save completed
+
+    == Return Result ==
+
+    Preprocessing --> Consumer: JDPreprocessingResult\n(jdId, jdPosition, structuredContent,\nsuccess = true)
+
+    Consumer -> Consumer: Log preprocessing completed
+
+    Consumer -> MQ: Publish JD_PREPROCESSING_COMPLETED
+    MQ -> Core: Deliver JDPreprocessingResult
+
+end
+
+alt Preprocessing exception
+    Consumer -> Consumer: Catch exception
+    Consumer -> Consumer: Create failed JDPreprocessingResult\n(success = false, errorMessage)
+    Consumer -> MQ: Publish JD_PREPROCESSING_COMPLETED
+    MQ -> Core: Deliver failed result
+end
+
+@enduml

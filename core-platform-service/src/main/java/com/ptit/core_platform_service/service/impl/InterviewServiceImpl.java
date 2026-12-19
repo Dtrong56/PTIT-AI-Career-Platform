@@ -67,7 +67,8 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class InterviewServiceImpl implements InterviewService {
 
-        // Câu trả lời đang chờ STT hoặc chờ sinh viên xác nhận: chặn kết thúc phiên (6.1 #9)
+        // Câu trả lời đang chờ STT hoặc chờ sinh viên xác nhận: chặn kết thúc phiên
+        // (6.1 #9)
         private static final Set<AnswerStatus> UNCONFIRMED_STATUSES = EnumSet.of(
                         AnswerStatus.TRANSCRIBING,
                         AnswerStatus.WAITING_CONFIRM);
@@ -472,7 +473,8 @@ public class InterviewServiceImpl implements InterviewService {
                         session.getQuestions().add(
                                         InterviewQuestion.builder()
                                                         .session(session)
-                                                        .orderIndex(item.orderIndex() != null ? item.orderIndex() : index)
+                                                        .orderIndex(item.orderIndex() != null ? item.orderIndex()
+                                                                        : index)
                                                         .content(item.content())
                                                         .questionType(item.questionType())
                                                         .targetSkill(item.targetSkill())

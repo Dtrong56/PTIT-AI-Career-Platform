@@ -1,0 +1,117 @@
+/* =================================
+   FACULTY STUDENT MANAGEMENT
+================================= */
+
+.faculty-accounts-page {
+    max-width: 1180px;
+}
+
+.faculty-accounts-heading {
+    margin-bottom: 28px;
+}
+
+.faculty-accounts-eyebrow {
+    display: inline-block;
+    margin-bottom: 8px;
+    color: #b91c1c;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+}
+
+.faculty-accounts-page .faculty-accounts-title {
+    margin: 0 0 10px;
+    color: #0f172a;
+    font-size: 32px;
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+.faculty-accounts-page .faculty-accounts-intro {
+    max-width: 720px;
+    margin: 0;
+    color: #64748b;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 1.65;
+}
+
+/* Hai thẻ chức năng */
+
+.faculty-accounts-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    max-width: 1040px;
+    align-items: start;
+}
+
+.faculty-account-card {
+    min-width: 0;
+    min-height: 0;
+    padding: 28px;
+}
+
+.faculty-accounts-page .faculty-account-card h2 {
+    margin: 0 0 10px;
+    color: #0f172a;
+    font-size: 20px;
+    line-height: 1.35;
+    font-weight: 700;
+}
+
+/* Mô tả trong thẻ */
+
+.faculty-accounts-page .faculty-account-card-description {
+    margin: 0 0 22px;
+    color: #64748b;
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.6;
+}
+
+/* Thông báo lỗi và thành công */
+
+.faculty-accounts-page .faculty-account-card .error-message,
+.faculty-accounts-page .faculty-account-card .notice {
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.5;
+}
+
+/* Form */
+
+.faculty-account-card .form-group {
+    margin-bottom: 18px;
+}
+
+.faculty-account-card .login-button {
+    margin-top: 4px;
+}
+
+/* Sidebar links */
+
+.dashboard-sidebar .dashboard-nav-item {
+    display: block;
+    text-decoration: none;
+}
+
+/* Responsive */
+
+@media (max-width: 900px) {
+    .faculty-accounts-grid {
+        grid-template-columns: 1fr;
+        max-width: 640px;
+    }
+}
+
+@media (max-width: 600px) {
+    .faculty-accounts-page .faculty-accounts-title {
+        font-size: 26px;
+    }
+
+    .faculty-account-card {
+        padding: 20px;
+    }
+}
