@@ -1,6 +1,7 @@
 
-const API_BASE_URL =
-    import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+// Gọi đường dẫn tương đối như các service khác của team:
+// Docker: nginx (frontend) chuyển /api/ tới api-gateway; dev: Vite proxy.
+const API_BASE_URL = ''
 
 // Gửi request tới Core Platform qua API Gateway
 async function sendInterviewRequest(
@@ -32,8 +33,13 @@ async function sendInterviewRequest(
     const data = await response.json().catch(() => null)
 
     if (!response.ok) {
+        // 413 do proxy (nginx) chặn: body là HTML, không có message
+        const sizeError = response.status === 413
+            ? 'File ghi âm quá lớn. Hãy ghi âm ngắn hơn hoặc trả lời bằng văn bản.'
+            : null
+
         const error = new Error(
-            data?.message || defaultError || 'Yêu cầu không thành công.'
+            data?.message || sizeError || defaultError || 'Yêu cầu không thành công.'
         )
         error.status = response.status
         throw error
