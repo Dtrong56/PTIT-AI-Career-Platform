@@ -43,6 +43,20 @@ function asArray(value) {
     return Array.isArray(value) ? value : []
 }
 
+function getFoundKeywordCount(data) {
+    const matched = asArray(data?.matchedKeywords)
+        .filter((item) => typeof item === 'string')
+
+    const unclear = asArray(data?.unclearKeywords)
+        .filter((item) => typeof item === 'string')
+
+    return new Set(
+        [...matched, ...unclear]
+            .map((keyword) => keyword.trim().toLowerCase())
+            .filter(Boolean)
+    ).size
+}
+
 function asText(value, fallback = '') {
     return typeof value === 'string' && value.trim()
         ? value
@@ -161,15 +175,17 @@ function KeywordAnalysis({ data }) {
 
     const unclear = asArray(data.unclearKeywords)
         .filter((item) => typeof item === 'string')
+    const foundKeywordCount = getFoundKeywordCount(data)
 
-    // Unclear là tập con của matched.
-    // Không tính một từ khóa vào hai nhóm hiển thị.
+    // Hỗ trợ báo cáo cũ và mới:
+    // Unclear có thể là tập con của Matched
+    // hoặc là nhóm riêng biệt.
     const unclearSet = new Set(
-        unclear.map((keyword) => keyword.toLowerCase())
+        unclear.map((keyword) => keyword.trim().toLowerCase())
     )
 
     const clearlyMatched = matched.filter(
-        (keyword) => !unclearSet.has(keyword.toLowerCase())
+        (keyword) => !unclearSet.has(keyword.trim().toLowerCase())
     )
 
     return (
@@ -196,7 +212,7 @@ function KeywordAnalysis({ data }) {
 
                         <div>
                             <span>Đã xuất hiện trong CV</span>
-                            <strong>{matched.length}</strong>
+                            <strong>{foundKeywordCount}</strong>
                         </div>
 
                         <div>
@@ -527,6 +543,7 @@ function AuditReport({ report }) {
         starAnalysis,
         recommendations,
     } = report
+    const foundKeywordCount = getFoundKeywordCount(keywordAnalysis)
 
     const coverage = keywordAnalysis.hasJdKeywords === false
         ? null
@@ -539,7 +556,7 @@ function AuditReport({ report }) {
                     title="Keyword Coverage"
                     value={coverage}
                     description={
-                        `${keywordAnalysis.matchedKeywords.length}/` +
+                        `${foundKeywordCount}/` +
                         `${keywordAnalysis.totalKeywords ?? '--'} từ khóa JD`
                     }
                 />

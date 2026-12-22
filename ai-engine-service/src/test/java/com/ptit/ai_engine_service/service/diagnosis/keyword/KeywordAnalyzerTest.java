@@ -49,7 +49,8 @@ class KeywordAnalyzerTest {
                         """);
 
         assertEquals(1, result.totalKeywords());
-        assertTrue(result.matchedKeywords().contains("JavaScript"));
+        assertTrue(result.matchedKeywords().isEmpty());
+        assertTrue(result.unclearKeywords().contains("JavaScript"));
         assertTrue(result.missingKeywords().isEmpty());
         assertEquals(100.0, result.coveragePercent());
     }
@@ -72,7 +73,8 @@ class KeywordAnalyzerTest {
                         ]
                         """);
 
-        assertTrue(result.matchedKeywords().contains("React"));
+        assertTrue(result.matchedKeywords().isEmpty());
+        assertTrue(result.unclearKeywords().contains("React"));
         assertTrue(result.missingKeywords().isEmpty());
     }
 
@@ -118,7 +120,8 @@ class KeywordAnalyzerTest {
                         ]
                         """);
 
-        assertTrue(result.matchedKeywords().contains("Spring Framework"));
+        assertTrue(result.matchedKeywords().isEmpty());
+        assertTrue(result.unclearKeywords().contains("Spring Framework"));
         assertTrue(result.missingKeywords().isEmpty());
     }
 
@@ -186,7 +189,8 @@ class KeywordAnalyzerTest {
                         ]
                         """);
 
-        assertTrue(result.matchedKeywords().contains("C++"));
+        assertTrue(result.matchedKeywords().isEmpty());
+        assertTrue(result.unclearKeywords().contains("C++"));
         assertTrue(result.missingKeywords().isEmpty());
     }
 
@@ -226,7 +230,8 @@ class KeywordAnalyzerTest {
                         ]
                         """);
 
-        assertTrue(result.matchedKeywords().contains(".NET"));
+        assertTrue(result.matchedKeywords().isEmpty());
+        assertTrue(result.unclearKeywords().contains(".NET"));
         assertTrue(result.missingKeywords().isEmpty());
     }
 
@@ -237,6 +242,7 @@ class KeywordAnalyzerTest {
      * CV: JS, React.js.
      *
      * Kết quả: 2/3 = 66.67%.
+     * 2 UNCLEAR, 1 MISSING, 0 MATCHED.
      */
     @Test
     void shouldCalculateKeywordCoverageCorrectly() {
@@ -262,7 +268,8 @@ class KeywordAnalyzerTest {
 
         assertEquals(3, result.totalKeywords());
 
-        assertEquals(2, result.matchedKeywords().size());
+        assertEquals(0, result.matchedKeywords().size());
+        assertEquals(2, result.unclearKeywords().size());
 
         assertEquals(1, result.missingKeywords().size());
 
@@ -350,7 +357,7 @@ class KeywordAnalyzerTest {
 
         assertEquals(1, result.totalKeywords());
 
-        assertTrue(result.matchedKeywords().contains("Java"));
+        assertFalse(result.matchedKeywords().contains("Java"));
 
         assertTrue(result.unclearKeywords().contains("Java"));
 
@@ -405,11 +412,11 @@ class KeywordAnalyzerTest {
     }
 
     /**
-     * Công nghệ được thể hiện trong Experience
-     * cũng được sử dụng làm ngữ cảnh minh chứng.
+     * Technologies giúp nhận diện keyword nhưng không được
+     * sử dụng làm ngữ cảnh minh chứng.
      */
     @Test
-    void shouldRecognizeEvidenceFromExperienceTechnologies() {
+    void shouldMarkKeywordAsUnclearWhenOnlyListedInExperienceTechnologies() {
 
         String cvJson = """
                 {
@@ -436,9 +443,11 @@ class KeywordAnalyzerTest {
 
         var result = keywordAnalyzer.analyze(cvJson, jdJson);
 
-        assertTrue(result.matchedKeywords().contains("Docker"));
+        assertFalse(result.matchedKeywords().contains("Docker"));
 
-        assertTrue(result.unclearKeywords().isEmpty());
+        assertTrue(result.unclearKeywords().contains("Docker"));
+
+        assertTrue(result.missingKeywords().isEmpty());
 
         assertEquals(100.0, result.coveragePercent());
     }
@@ -471,7 +480,7 @@ class KeywordAnalyzerTest {
 
         assertEquals(3, result.totalKeywords());
 
-        assertEquals(2, result.matchedKeywords().size());
+        assertEquals(0, result.matchedKeywords().size());
 
         assertEquals(2, result.unclearKeywords().size());
 
@@ -501,11 +510,775 @@ class KeywordAnalyzerTest {
 
         assertEquals(1, result.totalKeywords());
 
-        assertTrue(
-                result.matchedKeywords().contains("Teamwork"));
+        assertTrue(result.matchedKeywords().isEmpty());
+
+        assertTrue(result.unclearKeywords().contains("Teamwork"));
+
+        assertTrue(result.missingKeywords().isEmpty());
+        assertEquals(100.0, result.coveragePercent());
+    }
+
+    /**
+     * Keyword chỉ xuất hiện trong Projects.technologies
+     * được nhận diện nhưng chưa được xem là minh chứng.
+     */
+    @Test
+    void shouldMarkKeywordAsUnclearWhenOnlyListedInProjectTechnologies() {
+
+        String cvJson = """
+                {
+                    "projects": [
+                        {
+                            "name": "Backend Project",
+                            "role": "Backend Developer",
+                            "technologies": ["Java"]
+                        }
+                    ]
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {
+                            "name": "Java",
+                            "category": "PROGRAMMING_LANGUAGE"
+                        }
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertFalse(result.matchedKeywords().contains("Java"));
+        assertTrue(result.unclearKeywords().contains("Java"));
 
         assertTrue(result.missingKeywords().isEmpty());
 
+        assertEquals(100.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldMarkKeywordAsUnclearWhenFoundInEducationDetails() {
+
+        String cvJson = """
+                {
+                    "education": [
+                        {
+                            "school": "PTIT",
+                            "major": "Information Technology",
+                            "details": [
+                                "Completed Java programming coursework"
+                            ]
+                        }
+                    ]
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {
+                            "name": "Java",
+                            "category": "PROGRAMMING_LANGUAGE"
+                        }
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(
+                cvJson,
+                jdJson);
+
+        assertEquals(1, result.totalKeywords());
+
+        assertTrue(result.matchedKeywords().isEmpty());
+
+        assertTrue(result.unclearKeywords().contains("Java"));
+
+        assertTrue(result.missingKeywords().isEmpty());
+
+        assertEquals(100.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldRecognizeLanguageFromLanguagesSection() {
+
+        String cvJson = """
+                {
+                    "languages": [
+                        {
+                            "name": "English",
+                            "proficiency": "B2"
+                        }
+                    ]
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {
+                            "name": "English",
+                            "type": "REQUIRED",
+                            "category": "OTHER"
+                        }
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.matchedKeywords().contains("English"));
+        assertTrue(result.missingKeywords().isEmpty());
+        assertTrue(result.unclearKeywords().isEmpty());
+        assertEquals(100.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldRecognizeCertificationAsKeywordEvidence() {
+
+        String cvJson = """
+                {
+                    "certifications": [
+                        {
+                            "name": "AWS Certified Cloud Practitioner",
+                            "issuer": "Amazon Web Services",
+                            "date": "2026"
+                        }
+                    ]
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {
+                            "name": "AWS",
+                            "type": "REQUIRED",
+                            "category": "PLATFORM"
+                        }
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.matchedKeywords().contains("AWS"));
+        assertTrue(result.missingKeywords().isEmpty());
+        assertTrue(result.unclearKeywords().isEmpty());
+        assertEquals(100.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldNotMatchGoLanguageWhenOnlyCommonVerbAppearsInSummary() {
+
+        String cvJson = """
+                {
+                    "summary": "I want to go through new challenges and learn quickly."
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {
+                            "name": "Go",
+                            "type": "REQUIRED",
+                            "category": "PROGRAMMING_LANGUAGE"
+                        }
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.missingKeywords().contains("Go"));
+        assertTrue(result.unclearKeywords().isEmpty());
+        assertTrue(result.matchedKeywords().isEmpty());
+
+        assertEquals(0.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldNotMatchGoLanguageWhenCapitalizedGoIsUsedAsCommonVerb() {
+
+        String cvJson = """
+                {
+                    "summary": "Go through challenging tasks and learn quickly."
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {
+                            "name": "Go",
+                            "type": "REQUIRED",
+                            "category": "PROGRAMMING_LANGUAGE"
+                        }
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.missingKeywords().contains("Go"));
+        assertTrue(result.unclearKeywords().isEmpty());
+        assertTrue(result.matchedKeywords().isEmpty());
+
+        assertEquals(0.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldRecognizeGoFromExplicitSkillsSection() {
+
+        String cvJson = """
+                {
+                    "skills": [
+                        {"name": "Go"}
+                    ]
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {
+                            "name": "Go",
+                            "type": "REQUIRED",
+                            "category": "PROGRAMMING_LANGUAGE"
+                        }
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.unclearKeywords().contains("Go"));
+        assertTrue(result.missingKeywords().isEmpty());
+        assertEquals(100.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldRecognizeGolangAliasFromExplicitSkillsSection() {
+
+        String cvJson = """
+                {
+                    "skills": [
+                        {"name": "Golang"}
+                    ]
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {
+                            "name": "Go",
+                            "type": "REQUIRED",
+                            "category": "PROGRAMMING_LANGUAGE"
+                        }
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.unclearKeywords().contains("Go"));
+        assertTrue(result.missingKeywords().isEmpty());
+        assertEquals(100.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldRecognizeGoWhenUsedInProjectDescription() {
+
+        String cvJson = """
+                {
+                    "projects": [
+                        {
+                            "name": "Backend API",
+                            "description": [
+                                "Developed backend services using Go"
+                            ]
+                        }
+                    ]
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {
+                            "name": "Go",
+                            "type": "REQUIRED",
+                            "category": "PROGRAMMING_LANGUAGE"
+                        }
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.matchedKeywords().contains("Go"));
+        assertTrue(result.unclearKeywords().isEmpty());
+        assertTrue(result.missingKeywords().isEmpty());
+        assertEquals(100.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldNotMatchRestApiWhenRestIsUsedAsCommonWord() {
+
+        String cvJson = """
+                {
+                    "summary": "The rest of the team worked on other tasks."
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {
+                            "name": "REST API",
+                            "type": "REQUIRED",
+                            "category": "OTHER"
+                        }
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.missingKeywords().contains("REST API"));
+        assertTrue(result.matchedKeywords().isEmpty());
+        assertTrue(result.unclearKeywords().isEmpty());
+
+        assertEquals(0.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldNotMatchOracleDatabaseWhenOracleIsCompanyName() {
+
+        String cvJson = """
+                {
+                    "projects": [
+                        {
+                            "name": "Business Application",
+                            "description": [
+                                "Worked with the Oracle Corporation team on internal applications."
+                            ]
+                        }
+                    ]
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {
+                            "name": "Oracle Database",
+                            "type": "REQUIRED",
+                            "category": "DATABASE"
+                        }
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.missingKeywords().contains("Oracle Database"));
+        assertTrue(result.matchedKeywords().isEmpty());
+        assertTrue(result.unclearKeywords().isEmpty());
+
+        assertEquals(0.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldRecognizeRestApiInProjectDescription() {
+
+        String cvJson = """
+                {
+                    "projects": [
+                        {
+                            "name": "Backend API",
+                            "description": [
+                                "Designed and implemented REST API endpoints using Spring Boot."
+                            ]
+                        }
+                    ]
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {
+                            "name": "REST API",
+                            "type": "REQUIRED",
+                            "category": "OTHER"
+                        }
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.matchedKeywords().contains("REST API"));
+        assertTrue(result.missingKeywords().isEmpty());
+        assertTrue(result.unclearKeywords().isEmpty());
+
+        assertEquals(100.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldRecognizeOracleDatabaseInProjectDescription() {
+
+        String cvJson = """
+                {
+                    "projects": [
+                        {
+                            "name": "Database Management",
+                            "description": [
+                                "Used Oracle Database to design relational schemas and queries."
+                            ]
+                        }
+                    ]
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {
+                            "name": "Oracle Database",
+                            "type": "REQUIRED",
+                            "category": "DATABASE"
+                        }
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.matchedKeywords().contains("Oracle Database"));
+        assertTrue(result.missingKeywords().isEmpty());
+        assertTrue(result.unclearKeywords().isEmpty());
+
+        assertEquals(100.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldRecognizeRestAliasFromExplicitSkillsSection() {
+
+        String cvJson = """
+                {
+                    "skills": [
+                        {"name": "REST"}
+                    ]
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {
+                            "name": "REST API",
+                            "category": "OTHER"
+                        }
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.unclearKeywords().contains("REST API"));
+        assertTrue(result.missingKeywords().isEmpty());
+        assertEquals(100.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldRecognizeOracleAliasFromExplicitSkillsSection() {
+
+        String cvJson = """
+                {
+                    "skills": [
+                        {"name": "Oracle"}
+                    ]
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {
+                            "name": "Oracle Database",
+                            "category": "DATABASE"
+                        }
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.unclearKeywords().contains("Oracle Database"));
+        assertTrue(result.missingKeywords().isEmpty());
+        assertEquals(100.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldRecognizeRestfulWebServicesInProjectDescription() {
+
+        String cvJson = """
+                {
+                    "projects": [
+                        {
+                            "name": "Backend Platform",
+                            "description": [
+                                "Designed and implemented RESTful Web Services."
+                            ]
+                        }
+                    ]
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {
+                            "name": "REST API",
+                            "category": "OTHER"
+                        }
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.matchedKeywords().contains("REST API"));
+        assertTrue(result.missingKeywords().isEmpty());
+        assertEquals(100.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldRecognizeOracleDbInProjectDescription() {
+
+        String cvJson = """
+                {
+                    "projects": [
+                        {
+                            "name": "Database Management",
+                            "description": [
+                                "Used Oracle DB to manage relational data and queries."
+                            ]
+                        }
+                    ]
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {
+                            "name": "Oracle Database",
+                            "category": "DATABASE"
+                        }
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.matchedKeywords().contains("Oracle Database"));
+        assertTrue(result.missingKeywords().isEmpty());
+        assertEquals(100.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldNotMatchReactWhenUsedAsCommonVerb() {
+
+        String cvJson = """
+                {
+                    "summary": "I react quickly to feedback and changing requirements."
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {"name": "React", "category": "FRAMEWORK"}
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.missingKeywords().contains("React"));
+        assertTrue(result.unclearKeywords().isEmpty());
+        assertTrue(result.matchedKeywords().isEmpty());
+        assertEquals(0.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldNotMatchExpressWhenUsedAsCommonVerb() {
+
+        String cvJson = """
+                {
+                    "summary": "I express ideas clearly and communicate with stakeholders."
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {"name": "Express.js", "category": "FRAMEWORK"}
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.missingKeywords().contains("Express.js"));
+        assertTrue(result.unclearKeywords().isEmpty());
+        assertTrue(result.matchedKeywords().isEmpty());
+        assertEquals(0.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldNotMatchSwiftWhenUsedAsCommonAdjective() {
+
+        String cvJson = """
+                {
+                    "summary": "I provide swift responses to customer requests."
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {"name": "Swift", "category": "PROGRAMMING_LANGUAGE"}
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.missingKeywords().contains("Swift"));
+        assertTrue(result.unclearKeywords().isEmpty());
+        assertTrue(result.matchedKeywords().isEmpty());
+        assertEquals(0.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldNotMatchSpringFrameworkWhenUsedAsCommonWord() {
+
+        String cvJson = """
+                {
+                    "summary": "I worked during the spring semester and collaborated with classmates."
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {"name": "Spring Framework", "category": "FRAMEWORK"}
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.missingKeywords().contains("Spring Framework"));
+        assertTrue(result.unclearKeywords().isEmpty());
+        assertTrue(result.matchedKeywords().isEmpty());
+        assertEquals(0.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldNotMatchJavaWhenUsedAsGeographicalName() {
+
+        String cvJson = """
+                {
+                    "summary": "I visited Java island during a university field trip."
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {"name": "Java", "category": "PROGRAMMING_LANGUAGE"}
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.missingKeywords().contains("Java"));
+        assertTrue(result.unclearKeywords().isEmpty());
+        assertTrue(result.matchedKeywords().isEmpty());
+        assertEquals(0.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldRecognizeExpressAliasInProjectDescription() {
+
+        String cvJson = """
+                {
+                    "projects": [
+                        {
+                            "name": "Backend API",
+                            "description": [
+                                "Implemented backend routes and REST APIs using Express."
+                            ]
+                        }
+                    ]
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {"name": "Express.js", "category": "FRAMEWORK"}
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.matchedKeywords().contains("Express.js"));
+        assertTrue(result.missingKeywords().isEmpty());
+        assertTrue(result.unclearKeywords().isEmpty());
+        assertEquals(100.0, result.coveragePercent());
+    }
+
+    @Test
+    void shouldRecognizeSwiftInProjectDescription() {
+
+        String cvJson = """
+                {
+                    "projects": [
+                        {
+                            "name": "iOS Application",
+                            "description": [
+                                "Developed an iOS application using Swift."
+                            ]
+                        }
+                    ]
+                }
+                """;
+
+        String jdJson = """
+                {
+                    "skills": [
+                        {"name": "Swift", "category": "PROGRAMMING_LANGUAGE"}
+                    ]
+                }
+                """;
+
+        var result = keywordAnalyzer.analyze(cvJson, jdJson);
+
+        assertTrue(result.matchedKeywords().contains("Swift"));
+        assertTrue(result.missingKeywords().isEmpty());
+        assertTrue(result.unclearKeywords().isEmpty());
         assertEquals(100.0, result.coveragePercent());
     }
 
@@ -516,12 +1289,46 @@ class KeywordAnalyzerTest {
             String cvSkills,
             String jdSkills) {
 
-        String structuredCv = "{\"skills\":" + cvSkills + "}";
+        try {
+            ObjectMapper mapper = new ObjectMapper();
 
-        String structuredJd = "{\"skills\":" + jdSkills + "}";
+            // Đọc danh sách kỹ năng CV.
+            var cvSkillNodes = mapper.readTree(cvSkills);
 
-        return keywordAnalyzer.analyze(
-                structuredCv,
-                structuredJd);
+            if (cvSkillNodes == null || !cvSkillNodes.isArray()) {
+                throw new IllegalArgumentException(
+                        "CV skills must be a JSON array.");
+            }
+
+            // Chuyển phần tử dạng chuỗi thành object
+            // để phù hợp với cấu trúc Structured CV.
+            var structuredCvSkills = mapper.createArrayNode();
+
+            for (var skill : cvSkillNodes) {
+
+                if (skill.isTextual()) {
+                    structuredCvSkills.addObject()
+                            .put("name", skill.asText());
+                } else {
+                    structuredCvSkills.add(skill);
+                }
+            }
+
+            var cvRoot = mapper.createObjectNode();
+            cvRoot.set("skills", structuredCvSkills);
+
+            String structuredCv = mapper.writeValueAsString(cvRoot);
+
+            String structuredJd = "{\"skills\":" + jdSkills + "}";
+
+            return keywordAnalyzer.analyze(
+                    structuredCv,
+                    structuredJd);
+
+        } catch (Exception exception) {
+            throw new IllegalArgumentException(
+                    "Cannot build test CV data.",
+                    exception);
+        }
     }
 }
