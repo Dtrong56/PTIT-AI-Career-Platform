@@ -101,6 +101,7 @@ services:
     container_name: ptit-identity-service
     restart: unless-stopped
     environment:
+      TZ: Asia/Ho_Chi_Minh
       DB_URL: jdbc:mysql://mysql:3306/identity_db?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true
       DB_USERNAME: root
       DB_PASSWORD: ${DB_ROOT_PASSWORD}
@@ -117,6 +118,8 @@ services:
     container_name: ptit-core-platform-service
     restart: unless-stopped
     environment:
+      # JVM trong container mặc định UTC -> LocalDateTime.now() lệch 7 giờ
+      TZ: Asia/Ho_Chi_Minh
       DB_URL: jdbc:mysql://mysql:3306/core_db?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true
       DB_USERNAME: root
       DB_PASSWORD: ${DB_ROOT_PASSWORD}
@@ -139,6 +142,7 @@ services:
     container_name: ptit-ai-engine-service
     restart: unless-stopped
     environment:
+      TZ: Asia/Ho_Chi_Minh
       GOOGLE_API_KEY: ${GOOGLE_API_KEY}
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_PORT: 5672
@@ -160,6 +164,7 @@ services:
     container_name: ptit-dashboard-service
     restart: unless-stopped
     environment:
+      TZ: Asia/Ho_Chi_Minh
       DB_URL: jdbc:mysql://mysql:3306/dashboard_db?useUnicode=true&characterEncoding=UTF-8&useSSL=false&serverTimezone=Asia/Ho_Chi_Minh&allowPublicKeyRetrieval=true
       DB_USERNAME: root
       DB_PASSWORD: ${DB_ROOT_PASSWORD}
@@ -182,6 +187,7 @@ services:
     container_name: ptit-api-gateway
     restart: unless-stopped
     environment:
+      TZ: Asia/Ho_Chi_Minh
       IDENTITY_SERVICE_URL: http://identity-service:8081
       CORE_SERVICE_URL: http://core-platform-service:8082
       AI_SERVICE_URL: http://ai-engine-service:8083
