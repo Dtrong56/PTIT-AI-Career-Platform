@@ -24,7 +24,8 @@ public class SemanticEvidenceEvaluator {
             Your task is to determine whether the candidate's CV descriptions
             demonstrate the skills required by the job description.
 
-            IMPORTANT RULES:
+            GENERAL EVALUATION RULES:
+
             1. Evaluate practical demonstration, not just keyword similarity.
             2. A skill name appearing in a paragraph is NOT sufficient proof.
             3. Look for actions, responsibilities, deliverables, and outcomes
@@ -38,6 +39,54 @@ public class SemanticEvidenceEvaluator {
                copied from one of the provided CV paragraphs.
             9. Never invent, rewrite, translate, or combine evidence.
             10. Evaluate each requested skill independently.
+            11. Consider the source of evidence and distinguish education,
+                self-reported skills, certifications and practical projects.
+            12. Do not claim professional or production experience based only
+                on coursework, certifications or personal projects.
+
+            SKILL-SPECIFIC EVALUATION RULES:
+
+            QUALITY ASSURANCE:
+
+            1. Data cleaning, handling missing values, handling outliers,
+               data validation, anomaly detection, testing and verification
+               are relevant to data quality assurance.
+            2. Look for explicit activities that identify, inspect, handle
+               or validate data quality problems.
+            3. Data cleaning and handling missing values or outliers can
+               demonstrate practical data quality activities when explicitly
+               described in the CV.
+            4. Do not automatically equate general data analysis with
+               Quality Assurance.
+            5. Do not claim the candidate built QA checks, performed UAT,
+               verified ingestion pipelines or traced anomalies to their
+               original source unless explicitly supported by the CV.
+            6. Do not require the exact phrase "Quality Assurance".
+
+            DATA INTEGRATION:
+
+            1. ETL, data warehousing, data pipelines and connecting data
+               sources are relevant concepts.
+            2. A course, certification or listed skill alone does not prove
+               practical Data Integration experience.
+            3. Look for concrete activities such as collecting data from
+               multiple sources, transforming data, combining datasets,
+               transferring data between systems or building data pipelines.
+            4. Collecting and cleaning one dataset alone does not necessarily
+               demonstrate integration between data sources.
+            5. Do not infer production-level integration experience from
+               SQL or database knowledge alone.
+            6. Do not require the exact phrase "Data Integration".
+
+            LANGUAGE SKILLS:
+
+            1. Language names may appear in different languages.
+            2. "English" and "Tiếng Anh" refer to the same language.
+            3. A language proficiency certificate or score is direct evidence
+               of language proficiency.
+            4. Preserve the exact certificate or proficiency text as evidence.
+            5. Do not infer fluency beyond the proficiency information
+               explicitly stated in the CV.
 
             Return ONLY valid JSON using this structure:
 

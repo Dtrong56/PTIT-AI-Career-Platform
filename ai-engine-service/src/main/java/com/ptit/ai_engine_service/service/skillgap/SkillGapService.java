@@ -1075,8 +1075,6 @@ public class SkillGapService {
                 continue;
             }
 
-            String normalizedLanguage = normalizeSkill(languageName);
-
             for (JsonNode jdSkill : jdSkills) {
 
                 String jdSkillName = jdSkill.path("name").asText("").trim();
@@ -1085,22 +1083,58 @@ public class SkillGapService {
                     continue;
                 }
 
-                if (normalizedLanguage.equals(normalizeSkill(jdSkillName))) {
+                boolean isSameLanguage = normalizeLanguageName(languageName)
+                        .equals(normalizeLanguageName(jdSkillName));
 
-                    String evidence = "Languages: " + languageName;
-
-                    if (!proficiency.isBlank()) {
-                        evidence += " (" + proficiency + ")";
-                    }
-
-                    addSkill(
-                            skills,
-                            jdSkillName,
-                            true,
-                            evidence);
+                if (!isSameLanguage) {
+                    continue;
                 }
+
+                String evidence = languageName;
+
+                if (!proficiency.isBlank()) {
+                    evidence += " (" + proficiency + ")";
+                }
+
+                addSkill(
+                        skills,
+                        jdSkillName,
+                        true,
+                        "Languages: " + evidence);
+
+                log.info(
+                        "[SKILL-GAP] Language evidence found: cvLanguage={}, jdSkill={}, proficiency={}",
+                        languageName,
+                        jdSkillName,
+                        proficiency);
             }
         }
+    }
+
+    /**
+     * Normalize language names to a standard form for comparison.
+     * For example, "English", "Tiếng Anh", and "Tieng Anh" are all normalized to
+     * "english".
+     *
+     * @param name The language name to normalize.
+     * @return The normalized language name.
+     */
+    private String normalizeLanguageName(String name) {
+
+        if (name == null || name.isBlank()) {
+            return "";
+        }
+
+        String normalized = name.trim().toLowerCase(Locale.ROOT);
+
+        // Map các cách viết tiếng Anh về cùng một tên chuẩn.
+        if (normalized.equals("english")
+                || normalized.equals("tiếng anh")
+                || normalized.equals("tieng anh")) {
+            return "english";
+        }
+
+        return normalizeSkill(name);
     }
 
     /**
@@ -1114,15 +1148,89 @@ public class SkillGapService {
 
         List<SemanticEvidenceEvaluator.CvParagraph> paragraphs = new ArrayList<>();
 
+        // 1. Summary
+        addParagraph(
+                paragraphs,
+                "CV Summary",
+                cv.path("summary").asText(""));
+
+        // 2. Work experience
         extractParagraphs(
                 paragraphs,
                 cv.path("experience"),
                 "Work experience");
 
+        // 3. Projects
         extractParagraphs(
                 paragraphs,
                 cv.path("projects"),
                 "Projects");
+
+        // 4. Education
+        JsonNode education = cv.path("education");
+
+        if (education.isArray()) {
+            for (JsonNode item : education) {
+
+                addParagraph(
+                        paragraphs,
+                        "Education",
+                        item.path("major").asText(""));
+
+                JsonNode details = item.path("details");
+
+                if (details.isArray()) {
+                    for (JsonNode detail : details) {
+                        if (detail.isTextual()) {
+                            addParagraph(
+                                    paragraphs,
+                                    "Education",
+                                    detail.asText());
+                        }
+                    }
+                } else if (details.isTextual()) {
+                    addParagraph(
+                            paragraphs,
+                            "Education",
+                            details.asText());
+                }
+            }
+        }
+
+        // 5. Certifications
+        JsonNode certifications = cv.path("certifications");
+
+        if (certifications.isArray()) {
+            for (JsonNode certification : certifications) {
+
+                addParagraph(
+                        paragraphs,
+                        "Certifications",
+                        certification.path("name").asText(""));
+            }
+        }
+
+        // 6. Languages
+        JsonNode languages = cv.path("languages");
+
+        if (languages.isArray()) {
+            for (JsonNode language : languages) {
+
+                addParagraph(
+                        paragraphs,
+                        "Languages",
+                        language.path("name").asText(""));
+
+                addParagraph(
+                        paragraphs,
+                        "Languages",
+                        language.path("proficiency").asText(""));
+            }
+        }
+
+        log.info(
+                "[SKILL-GAP] CV paragraphs prepared for semantic evaluation: count={}",
+                paragraphs.size());
 
         return paragraphs;
     }

@@ -269,6 +269,54 @@ public class CVStructuringService {
                activities into skills[] without inventing proficiency.
                Do not create additional schema fields for activities.
 
+            17. Preserve all explicitly stated technical skills, including
+               technical processes, methodologies and concepts.
+
+            18. Specifically recognize and extract terms such as:
+               ETL, ELT, Data Integration, Data Warehousing,
+               Data Pipeline, Data Modeling, Data Cleaning,
+               Data Validation and Data Quality when explicitly
+               mentioned in the CV.
+
+            19. Preserve the original wording of technical processes
+               and competencies. Do not silently omit them because
+               they are not programming languages, frameworks or tools.
+
+            20. A skill mentioned in the CV's dedicated skills section
+               must be included in skills[] even if it does not appear
+               in project descriptions.
+
+            21. A skill mentioned in skills[] represents an explicitly
+               stated competency only. Do not convert it into evidence
+               of practical implementation.
+
+            SKILL OWNERSHIP AND STATUS RULES:
+            1. For every extracted skill, determine whether the CV
+               explicitly indicates that the candidate possesses it.
+
+            2. Use POSSESSED only when the CV explicitly presents
+               the skill as a current competency or demonstrated ability.
+
+            3. Use LEARNING when the candidate states that they are
+               currently learning or studying the skill.
+
+            4. Use INTERESTED when the candidate only expresses
+               interest in acquiring or using the skill.
+
+            5. Use MENTIONED when the skill appears in the CV but
+               its ownership or proficiency cannot be established.
+
+            6. Statements such as "willing to learn SQL",
+               "interested in Python" or "want to improve Power BI"
+               must never be classified as POSSESSED.
+
+            7. Do not interpret a skill mentioned in a job objective,
+               training expectation or career aspiration as an
+               existing candidate competency.
+
+            8. Do not remove explicitly mentioned skills. Preserve
+               them with the appropriate status.
+
             CERTIFICATION RULES:
 
             1. Extract each certification separately.
